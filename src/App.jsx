@@ -1,0 +1,3508 @@
+import React, { useState, useMemo, useEffect } from 'react';
+
+// ============================================================================
+// HELPER IKON SVG RINGAN (TANPA DEPENDENSI EKSTERNAL)
+// ============================================================================
+function IconSvg({ className = 'w-4 h-4', children }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+const Calendar = (p) => (
+  <IconSvg {...p}>
+    <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+    <line x1="16" x2="16" y1="2" y2="6" />
+    <line x1="8" x2="8" y1="2" y2="6" />
+    <line x1="3" x2="21" y1="10" y2="10" />
+  </IconSvg>
+);
+
+const Users = (p) => (
+  <IconSvg {...p}>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  </IconSvg>
+);
+
+const Store = (p) => (
+  <IconSvg {...p}>
+    <path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7" />
+    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+    <path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4" />
+    <path d="M2 7h20" />
+  </IconSvg>
+);
+
+const BarChart3 = (p) => (
+  <IconSvg {...p}>
+    <path d="M3 3v18h18" />
+    <path d="M18 17V9" />
+    <path d="M13 17V5" />
+    <path d="M8 17v-3" />
+  </IconSvg>
+);
+
+const Search = (p) => (
+  <IconSvg {...p}>
+    <circle cx="11" cy="11" r="8" />
+    <path d="m21 21-4.3-4.3" />
+  </IconSvg>
+);
+
+const Filter = (p) => (
+  <IconSvg {...p}>
+    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+  </IconSvg>
+);
+
+const ChevronLeft = (p) => (
+  <IconSvg {...p}>
+    <path d="m15 18-6-6 6-6" />
+  </IconSvg>
+);
+
+const ChevronRight = (p) => (
+  <IconSvg {...p}>
+    <path d="m9 18 6-6-6-6" />
+  </IconSvg>
+);
+
+const Plus = (p) => (
+  <IconSvg {...p}>
+    <path d="M5 12h14" />
+    <path d="M12 5v14" />
+  </IconSvg>
+);
+
+const Trash2 = (p) => (
+  <IconSvg {...p}>
+    <path d="M3 6h18" />
+    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+    <line x1="10" x2="10" y1="11" y2="17" />
+    <line x1="14" x2="14" y1="11" y2="17" />
+  </IconSvg>
+);
+
+const Download = (p) => (
+  <IconSvg {...p}>
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <polyline points="7 10 12 15 17 10" />
+    <line x1="12" x2="12" y1="15" y2="3" />
+  </IconSvg>
+);
+
+const CheckCircle2 = (p) => (
+  <IconSvg {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="m9 12 2 2 4-4" />
+  </IconSvg>
+);
+
+const Briefcase = (p) => (
+  <IconSvg {...p}>
+    <rect width="20" height="14" x="2" y="7" rx="2" ry="2" />
+    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+  </IconSvg>
+);
+
+const Layers = (p) => (
+  <IconSvg {...p}>
+    <polygon points="12 2 2 7 12 12 22 7 12 2" />
+    <polyline points="2 17 12 22 22 17" />
+    <polyline points="2 12 12 17 22 12" />
+  </IconSvg>
+);
+
+const Edit3 = (p) => (
+  <IconSvg {...p}>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </IconSvg>
+);
+
+const X = (p) => (
+  <IconSvg {...p}>
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  </IconSvg>
+);
+
+const ChevronDown = (p) => (
+  <IconSvg {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </IconSvg>
+);
+
+const ChevronUp = (p) => (
+  <IconSvg {...p}>
+    <path d="m18 15-6-6-6 6" />
+  </IconSvg>
+);
+
+const AlertCircle = (p) => (
+  <IconSvg {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <line x1="12" x2="12" y1="8" y2="12" />
+    <line x1="12" x2="12.01" y1="16" y2="16" />
+  </IconSvg>
+);
+
+const Sparkles = (p) => (
+  <IconSvg {...p}>
+    <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+  </IconSvg>
+);
+
+const FileSpreadsheet = (p) => (
+  <IconSvg {...p}>
+    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+    <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+    <path d="M8 13h2" />
+    <path d="M14 13h2" />
+    <path d="M8 17h2" />
+    <path d="M14 17h2" />
+  </IconSvg>
+);
+
+const UserCheck = (p) => (
+  <IconSvg {...p}>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <polyline points="16 11 18 13 22 9" />
+  </IconSvg>
+);
+
+const Upload = (p) => (
+  <IconSvg {...p}>
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <polyline points="17 8 12 3 7 8" />
+    <line x1="12" x2="12" y1="3" y2="15" />
+  </IconSvg>
+);
+
+// ============================================================================
+// KONFIGURASI SUPABASE REST HELPER (TANPA DEPENDENSI BUNDLER EKSTERNAL)
+// ============================================================================
+function readViteEnv(key) {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env[key]) {
+      return String(import.meta.env[key]);
+    }
+    if (typeof globalThis !== 'undefined' && globalThis.__VITE_ENV__ && globalThis.__VITE_ENV__[key]) {
+      return String(globalThis.__VITE_ENV__[key]);
+    }
+    if (typeof window !== 'undefined' && window.__ENV__ && window.__ENV__[key]) {
+      return String(window.__ENV__[key]);
+    }
+    if (typeof process !== 'undefined' && process.env && process.env[key]) {
+      return String(process.env[key]);
+    }
+  } catch (err) {
+    // Abaikan jika lingkungan tidak mendukung akses variabel lingkungan
+  }
+  return '';
+}
+
+const SUPABASE_URL = readViteEnv('VITE_SUPABASE_URL').replace(/\/+$/, '');
+const SUPABASE_ANON_KEY = readViteEnv('VITE_SUPABASE_ANON_KEY');
+
+const SUPABASE_TABLE = 'it_schedule_periods';
+const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+async function fetchSupabasePeriods() {
+  if (!isSupabaseConfigured) return null;
+  const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?select=period_key,team_data`;
+  const res = await fetch(endpoint, {
+    method: 'GET',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json'
+    }
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+async function upsertSupabasePeriod(periodKey, teamData) {
+  if (!isSupabaseConfigured || !periodKey || !Array.isArray(teamData)) return;
+  const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?on_conflict=period_key`;
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=minimal'
+    },
+    body: JSON.stringify([
+      {
+        period_key: periodKey,
+        team_data: teamData,
+        updated_at: new Date().toISOString()
+      }
+    ])
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+}
+
+// ============================================================================
+// KALENDER & HELPER PERIODE PER BULAN (DEFAULT: DESEMBER 2026)
+// ============================================================================
+const DAY_NAMES_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const FULL_DAY_NAMES_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const MONTH_NAMES_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember'
+];
+const MONTH_SHORT_ID = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des'
+];
+
+const PERIOD_OPTIONS = [
+  { year: 2026, month: 9, label: 'Oktober 2026' },
+  { year: 2026, month: 10, label: 'November 2026' },
+  { year: 2026, month: 11, label: 'Desember 2026' },
+  { year: 2027, month: 0, label: 'Januari 2027' },
+  { year: 2027, month: 1, label: 'Februari 2027' },
+  { year: 2027, month: 2, label: 'Maret 2027' },
+  { year: 2027, month: 3, label: 'April 2027' },
+  { year: 2027, month: 4, label: 'Mei 2027' },
+  { year: 2027, month: 5, label: 'Juni 2027' }
+];
+
+function getPeriodKey(year, month) {
+  return `${year}-${String(month + 1).padStart(2, '0')}`;
+}
+
+function getPeriodLabel(year, month, short = false) {
+  return `${short ? MONTH_SHORT_ID[month] : MONTH_NAMES_ID[month]} ${year}`;
+}
+
+function buildMonthDays(year, month) {
+  const totalDays = new Date(year, month + 1, 0).getDate();
+  const firstDayOfWeek = new Date(year, month, 1).getDay();
+  const monthShort = MONTH_SHORT_ID[month];
+
+  const holidayMap = {
+    '2026-12': { 25: 'Hari Natal' },
+    '2027-01': { 1: 'Tahun Baru Masehi' }
+  };
+  const periodHolidays = holidayMap[getPeriodKey(year, month)] || {};
+
+  return Array.from({ length: totalDays }, (_, i) => {
+    const day = i + 1;
+    const dayOfWeek = (firstDayOfWeek + i) % 7;
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+    const holidayName = periodHolidays[day] || null;
+    const isHoliday = Boolean(holidayName);
+    const isDefaultOffDay = isWeekend || isHoliday;
+    return {
+      day,
+      dayOfWeek,
+      dayShort: DAY_NAMES_ID[dayOfWeek],
+      dayFull: FULL_DAY_NAMES_ID[dayOfWeek],
+      isWeekend,
+      isHoliday,
+      holidayName,
+      isDefaultOffDay,
+      dateStr: `${day} ${monthShort} ${year}`
+    };
+  });
+}
+
+// ============================================================================
+// DATASET AWAL PER PERIODE BULAN (15 ANGGOTA x 5 SLOT)
+// ============================================================================
+function createEmptySlots() {
+  return { 1: {}, 2: {}, 3: {}, 4: {}, 5: {} };
+}
+
+function parseCsvRows(csvText) {
+  const rows = [];
+  let currentRow = [];
+  let currentVal = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < csvText.length; i++) {
+    const ch = csvText[i];
+    const nextCh = csvText[i + 1];
+
+    if (ch === '"') {
+      if (inQuotes && nextCh === '"') {
+        currentVal += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if ((ch === ',' || ch === ';') && !inQuotes) {
+      currentRow.push(currentVal.trim());
+      currentVal = '';
+    } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+      if (ch === '\r' && nextCh === '\n') {
+        i++;
+      }
+      currentRow.push(currentVal.trim());
+      if (currentRow.some((cell) => cell.length > 0)) {
+        rows.push(currentRow);
+      }
+      currentRow = [];
+      currentVal = '';
+    } else {
+      currentVal += ch;
+    }
+  }
+
+  if (currentVal.length > 0 || currentRow.length > 0) {
+    currentRow.push(currentVal.trim());
+    if (currentRow.some((cell) => cell.length > 0)) {
+      rows.push(currentRow);
+    }
+  }
+
+  return rows;
+}
+
+function extractDayNumberFromHeader(headerCell, maxDays) {
+  if (!headerCell) return null;
+  const cleaned = headerCell.replace(/"/g, '').trim();
+  const slashMatch = cleaned.match(/^(\d{1,2})\s*\/\s*\d{1,2}(?:\s*\/\s*\d{2,4})?$/);
+  if (slashMatch) {
+    const d = Number(slashMatch[1]);
+    return d >= 1 && d <= maxDays ? d : null;
+  }
+  const numMatch = cleaned.match(/(\d{1,2})/);
+  if (numMatch) {
+    const d = Number(numMatch[1]);
+    return d >= 1 && d <= maxDays ? d : null;
+  }
+  return null;
+}
+
+const CATEGORIES = {
+  OS: {
+    code: 'OS',
+    label: 'Opening Store',
+    bg: '#DDD6FE',
+    text: '#4C1D95',
+    border: '#A78BFA',
+    dot: '#6D28D9',
+    keywords: ['opening store']
+  },
+  RS: {
+    code: 'RS',
+    label: 'Receiving Store',
+    bg: '#F3E8FF',
+    text: '#6B21A8',
+    border: '#D8B4FE',
+    dot: '#A855F7',
+    keywords: ['receiving store']
+  },
+  RJ: {
+    code: 'RJ',
+    label: 'Relokasi / Rejuvinate',
+    bg: '#FFEDD5',
+    text: '#9A3412',
+    border: '#FDBA74',
+    dot: '#EA580C',
+    keywords: ['relokasi', 'rejuvinate', 'rejuvenate']
+  },
+  CS: {
+    code: 'CS',
+    label: 'Closing Store',
+    bg: '#F1F5F9',
+    text: '#334155',
+    border: '#CBD5E1',
+    dot: '#64748B',
+    keywords: ['closing store']
+  },
+  TK: {
+    code: 'TK',
+    label: 'Task',
+    bg: '#DCFCE7',
+    text: '#166534',
+    border: '#86EFAC',
+    dot: '#16A34A',
+    keywords: ['task']
+  },
+  DP: {
+    code: 'DP',
+    label: 'Duty Pagi',
+    bg: '#E0F2FE',
+    text: '#0369A1',
+    border: '#7DD3FC',
+    dot: '#38BDF8',
+    keywords: ['duty pagi']
+  },
+  DS: {
+    code: 'DS',
+    label: 'Duty Siang',
+    bg: '#BFDBFE',
+    text: '#1E3A8A',
+    border: '#60A5FA',
+    dot: '#1D4ED8',
+    keywords: ['duty siang']
+  },
+  DC: {
+    code: 'DC',
+    label: 'Duty Chat',
+    bg: '#FEF9C3',
+    text: '#854D0E',
+    border: '#FDE047',
+    dot: '#EAB308',
+    keywords: ['duty chat']
+  },
+  CT: {
+    code: 'CT',
+    label: 'Cuti',
+    bg: '#FCE7F3',
+    text: '#9D174D',
+    border: '#F9A8D4',
+    dot: '#DB2777',
+    keywords: ['cuti']
+  },
+  SK: {
+    code: 'SK',
+    label: 'Sakit',
+    bg: '#FFE4E6',
+    text: '#9F1239',
+    border: '#FDA4AF',
+    dot: '#E11D48',
+    keywords: ['sakit']
+  },
+  LB: {
+    code: 'LB',
+    label: 'Libur (Sabtu/Minggu/Hari Besar)',
+    bg: '#FCA5A5',
+    text: '#7F1D1D',
+    border: '#F87171',
+    dot: '#B91C1C',
+    keywords: ['libur']
+  },
+  OF: {
+    code: 'OF',
+    label: 'Off (Pengganti Weekend/Hari Besar)',
+    bg: '#FEE2E2',
+    text: '#991B1B',
+    border: '#FCA5A5',
+    dot: '#EF4444',
+    keywords: ['off']
+  }
+};
+
+function detectCategory(activityText) {
+  if (!activityText || !activityText.trim()) return null;
+  const lower = activityText.toLowerCase().trim();
+  for (const [code, meta] of Object.entries(CATEGORIES)) {
+    if (meta.keywords.some((kw) => lower.startsWith(kw) || lower.includes(kw))) {
+      return code;
+    }
+  }
+  return 'TK';
+}
+
+function buildInitialTeamDataForPeriod(year, month) {
+  const rawMembers = [
+    {
+      id: 1,
+      name: 'Biki',
+      role: 'IT Support & Field',
+      assignments: [{ slot: 1, days: [5, 6], text: 'Libur' }]
+    },
+    {
+      id: 2,
+      name: 'Dian Adi',
+      role: 'IT Store Deployment',
+      assignments: [
+        { slot: 1, days: [1, 2, 3], text: 'Receiving Store : Azko Sentani' },
+        { slot: 1, days: [5, 6], text: 'Libur' }
+      ]
+    },
+    {
+      id: 3,
+      name: 'Zacky',
+      role: 'IT Store Deployment',
+      assignments: [
+        { slot: 1, days: [1, 2, 3], text: 'Receiving Store : Azko Cipondoh' },
+        { slot: 1, days: [5, 6], text: 'Libur' }
+      ]
+    },
+    {
+      id: 4,
+      name: 'Wisely',
+      role: 'IT Operations',
+      assignments: [
+        { slot: 1, days: [4], text: 'Off' },
+        { slot: 1, days: [5], text: 'Libur' },
+        { slot: 1, days: [6], text: 'Duty Pagi' }
+      ]
+    },
+    {
+      id: 5,
+      name: 'Syahid',
+      role: 'IT Helpdesk & Support',
+      assignments: [
+        { slot: 1, days: [1, 2, 3, 4], text: 'Duty Chat' },
+        { slot: 1, days: [5, 6], text: 'Libur' }
+      ]
+    },
+    {
+      id: 6,
+      name: 'Willy',
+      role: 'IT Helpdesk & Support',
+      assignments: [
+        { slot: 1, days: [1], text: 'Off' },
+        { slot: 1, days: [2, 3, 4], text: 'Duty Chat' },
+        { slot: 1, days: [5, 6], text: 'Libur' }
+      ]
+    },
+    {
+      id: 7,
+      name: 'Sebastian Rio',
+      role: 'IT Store Deployment',
+      assignments: [
+        { slot: 1, days: [1], text: 'Duty Chat' },
+        { slot: 1, days: [2, 3, 4], text: 'Opening Store : Selma Cileungsi' },
+        { slot: 1, days: [5], text: 'Duty Pagi' },
+        { slot: 1, days: [6], text: 'Libur' }
+      ]
+    },
+    {
+      id: 8,
+      name: 'Wahyu Ikhtiar',
+      role: 'IT Store Deployment',
+      assignments: [
+        { slot: 1, days: [1, 2], text: 'Opening Store : Azko X Setia Budi medan' },
+        { slot: 2, days: [1, 2, 3], text: 'Receiving Store : Azko Grand Maros' },
+        { slot: 2, days: [4], text: 'Off' },
+        { slot: 3, days: [1, 2, 3], text: 'Receiving Store : Selma Grand Maros' }
+      ]
+    },
+    {
+      id: 9,
+      name: 'Nizar Hadi',
+      role: 'IT Operations',
+      assignments: [
+        { slot: 1, days: [1, 2, 3, 4, 5, 6], text: 'Duty Siang' },
+        { slot: 1, days: [7, 8], text: 'Off' }
+      ]
+    },
+    {
+      id: 10,
+      name: 'Ferly Soesanto',
+      role: 'IT Project & Store Lead',
+      assignments: [
+        { slot: 1, days: [1], text: 'Task : Phoenix KLO' },
+        { slot: 1, days: [2, 3, 4], text: 'Receiving Store : Azko Sampit' },
+        { slot: 1, days: [5, 6], text: 'Libur' },
+        { slot: 1, days: [7], text: 'Duty Chat' },
+        { slot: 2, days: [2, 3, 4], text: 'Receiving Store : Azko Ketapang' },
+        { slot: 3, days: [2, 3, 4], text: 'Receiving Store : Azko Kotamobagu' },
+        { slot: 4, days: [2, 3, 4], text: 'Receiving Store : Azko Watiwamena' }
+      ]
+    },
+    {
+      id: 11,
+      name: 'Deni Irawan',
+      role: 'IT Operations',
+      assignments: [
+        { slot: 1, days: [1, 2, 3, 4, 5, 6], text: 'Duty Siang' },
+        { slot: 1, days: [7, 8], text: 'Off' }
+      ]
+    },
+    {
+      id: 12,
+      name: 'Bobby',
+      role: 'IT Store Deployment',
+      assignments: [
+        { slot: 1, days: [1], text: 'Off' },
+        { slot: 1, days: [2, 3, 4], text: 'Receiving Store : Neka Wahid' },
+        { slot: 1, days: [5, 6], text: 'Libur' },
+        { slot: 2, days: [2, 3, 4], text: 'Receiving Store : Neka Blitar' },
+        { slot: 3, days: [2, 3, 4], text: 'Receiving Store : Neka Slawi' }
+      ]
+    },
+    {
+      id: 13,
+      name: 'Cahyo Herwicaksono',
+      role: 'IT Store Deployment',
+      assignments: [
+        { slot: 1, days: [1, 2, 3], text: 'Receiving Store : Azko X Iconic' },
+        { slot: 2, days: [1, 2, 3], text: 'Receiving Store : Azko Pangkalan Bun' }
+      ]
+    },
+    { id: 14, name: 'Anggota 14', role: 'Slot Cadangan', assignments: [] },
+    { id: 15, name: 'Anggota 15', role: 'Slot Cadangan', assignments: [] }
+  ];
+
+  const isDecember2026 = year === 2026 && month === 11;
+  const monthDays = buildMonthDays(year, month);
+
+  return rawMembers.map((m) => {
+    const slots = createEmptySlots();
+
+    monthDays.forEach((dMeta) => {
+      if (dMeta.isDefaultOffDay) {
+        slots[1][dMeta.day] = 'Libur';
+      }
+    });
+
+    if (isDecember2026) {
+      m.assignments.forEach(({ slot, days, text }) => {
+        days.forEach((d) => {
+          slots[slot][d] = text;
+        });
+      });
+    }
+
+    return {
+      id: m.id,
+      name: m.name,
+      role: m.role,
+      slots
+    };
+  });
+}
+
+function buildInitialPeriodsStore() {
+  const store = {};
+  PERIOD_OPTIONS.forEach(({ year, month }) => {
+    const key = getPeriodKey(year, month);
+    store[key] = buildInitialTeamDataForPeriod(year, month);
+  });
+  return store;
+}
+
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, errorMessage: '' };
+  }
+
+  static getDerivedStateFromError(error) {
+    return {
+      hasError: true,
+      errorMessage: error?.message || 'Terjadi kesalahan saat merender tampilan.'
+    };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white rounded-2xl border border-rose-200 shadow-lg p-6 space-y-3">
+            <h2 className="text-base font-bold text-rose-800">
+              Terjadi Kesalahan Tampilan
+            </h2>
+            <p className="text-xs text-slate-600 break-words">
+              {this.state.errorMessage}
+            </p>
+            <button
+              type="button"
+              onClick={() => this.setState({ hasError: false, errorMessage: '' })}
+              className="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition"
+            >
+              Muat Ulang Tampilan
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+function DashboardApp() {
+  const [authSession, setAuthSession] = useState(null);
+  const [loginRole, setLoginRole] = useState('user');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+
+  const isAdmin = authSession?.role === 'admin';
+
+  const [selectedPeriod, setSelectedPeriod] = useState({ year: 2026, month: 11 });
+  const [periodsData, setPeriodsData] = useState(() => buildInitialPeriodsStore());
+  const [syncStatus, setSyncStatus] = useState(() =>
+    isSupabaseConfigured ? 'Menghubungkan...' : 'Lokal (Tanpa Supabase)'
+  );
+
+  const activePeriodKey = getPeriodKey(selectedPeriod.year, selectedPeriod.month);
+  const activePeriodLabel = getPeriodLabel(selectedPeriod.year, selectedPeriod.month);
+  const activePeriodShort = getPeriodLabel(selectedPeriod.year, selectedPeriod.month, true);
+
+  const periodDays = useMemo(
+    () => buildMonthDays(selectedPeriod.year, selectedPeriod.month),
+    [selectedPeriod.year, selectedPeriod.month]
+  );
+
+  const teamData = useMemo(() => {
+    if (periodsData[activePeriodKey]) {
+      return periodsData[activePeriodKey];
+    }
+    return buildInitialTeamDataForPeriod(selectedPeriod.year, selectedPeriod.month);
+  }, [periodsData, activePeriodKey, selectedPeriod.year, selectedPeriod.month]);
+
+  const persistPeriodToSupabase = async (periodKey, listData) => {
+    if (!isSupabaseConfigured || !periodKey || !Array.isArray(listData)) return;
+    try {
+      setSyncStatus('Menyimpan...');
+      await upsertSupabasePeriod(periodKey, listData);
+      setSyncStatus('Tersimpan di Supabase');
+    } catch (err) {
+      setSyncStatus('Gagal Sync');
+      console.error('Supabase sync error:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let active = true;
+
+    (async () => {
+      try {
+        const rows = await fetchSupabasePeriods();
+        if (!active) return;
+        if (Array.isArray(rows) && rows.length > 0) {
+          setPeriodsData((prev) => {
+            const merged = { ...prev };
+            rows.forEach((row) => {
+              if (row.period_key && Array.isArray(row.team_data)) {
+                merged[row.period_key] = row.team_data;
+              }
+            });
+            return merged;
+          });
+        }
+        setSyncStatus('Tersimpan di Supabase');
+      } catch (err) {
+        if (active) setSyncStatus('Gagal Memuat');
+        console.error('Supabase load error:', err);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const setTeamData = (updater) => {
+    setPeriodsData((prev) => {
+      const currentList =
+        prev[activePeriodKey] ||
+        buildInitialTeamDataForPeriod(selectedPeriod.year, selectedPeriod.month);
+      const nextList =
+        typeof updater === 'function' ? updater(currentList) : updater;
+      persistPeriodToSupabase(activePeriodKey, nextList);
+      return {
+        ...prev,
+        [activePeriodKey]: nextList
+      };
+    });
+  };
+
+  const [selectedCell, setSelectedCell] = useState(null);
+  const [selectedDailyDate, setSelectedDailyDate] = useState(2);
+  const [showEmptyMembers, setShowEmptyMembers] = useState(true);
+  const [columnWidthMode, setColumnWidthMode] = useState('auto');
+  const [expandedMembers, setExpandedMembers] = useState({});
+
+  const anyMemberExpanded = useMemo(
+    () => Object.values(expandedMembers).some(Boolean),
+    [expandedMembers]
+  );
+
+  const isWideColumnActive =
+    columnWidthMode === 'wide' || (columnWidthMode === 'auto' && anyMemberExpanded);
+  const dateColMinWidth = isWideColumnActive ? '148px' : '46px';
+
+  const [editModal, setEditModal] = useState(null);
+  const [toastMessage, setToastMessage] = useState(null);
+
+  const handleChangePeriod = (nextYear, nextMonth) => {
+    const maxDayOfNewMonth = new Date(nextYear, nextMonth + 1, 0).getDate();
+    setSelectedPeriod({ year: nextYear, month: nextMonth });
+    setSelectedCell(null);
+    setEditModal(null);
+    setSelectedDailyDate((prevDay) => Math.min(prevDay, maxDayOfNewMonth));
+    setPeriodsData((prev) => {
+      const key = getPeriodKey(nextYear, nextMonth);
+      if (prev[key]) return prev;
+      return {
+        ...prev,
+        [key]: buildInitialTeamDataForPeriod(nextYear, nextMonth)
+      };
+    });
+  };
+
+  const handlePrevMonth = () => {
+    const prevDate = new Date(selectedPeriod.year, selectedPeriod.month - 1, 1);
+    handleChangePeriod(prevDate.getFullYear(), prevDate.getMonth());
+  };
+
+  const handleNextMonth = () => {
+    const nextDate = new Date(selectedPeriod.year, selectedPeriod.month + 1, 1);
+    handleChangePeriod(nextDate.getFullYear(), nextDate.getMonth());
+  };
+
+  const [activeTab, setActiveTab] = useState('matrix');
+  const [selectedAnnualYear, setSelectedAnnualYear] = useState(2026);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3200);
+  };
+
+  const toggleMemberExpand = (memberId) => {
+    setExpandedMembers((prev) => ({
+      ...prev,
+      [memberId]: !prev[memberId]
+    }));
+  };
+
+  const expandAllMembers = (expand) => {
+    if (!expand) {
+      setExpandedMembers({});
+      return;
+    }
+    const next = {};
+    teamData.forEach((m) => {
+      next[m.id] = true;
+    });
+    setExpandedMembers(next);
+  };
+
+  const analytics = useMemo(() => {
+    const totalDaysInMonth = periodDays.length;
+    let totalWorkSlots = 0;
+    let totalLiburSlots = 0;
+    let totalOffSlots = 0;
+    const categoryCounts = {};
+    Object.keys(CATEGORIES).forEach((k) => {
+      categoryCounts[k] = 0;
+    });
+
+    const storeProjectsMap = new Map();
+    const memberStats = [];
+
+    teamData.forEach((member) => {
+      let workDays = 0;
+      let totalSlotItems = 0;
+      let liburDays = 0;
+      let offDays = 0;
+      const catBreakdown = {};
+      Object.keys(CATEGORIES).forEach((k) => (catBreakdown[k] = 0));
+
+      for (let d = 1; d <= totalDaysInMonth; d++) {
+        const dayEntries = [];
+        for (let s = 1; s <= 5; s++) {
+          const val = member.slots[s]?.[d];
+          if (val && val.trim()) {
+            const cat = detectCategory(val);
+            dayEntries.push({ slot: s, text: val, cat });
+            categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+            catBreakdown[cat] = (catBreakdown[cat] || 0) + 1;
+
+            if (cat === 'LB') {
+              totalLiburSlots++;
+            } else if (cat === 'OF' || cat === 'CT') {
+              totalOffSlots++;
+            } else {
+              totalWorkSlots++;
+              totalSlotItems++;
+            }
+
+            if (['OS', 'RS', 'RJ', 'CS', 'TK'].includes(cat)) {
+              const parts = val.split(':');
+              const projectName =
+                parts.length > 1 ? parts.slice(1).join(':').trim() : val.trim();
+              const key = `${cat}__${projectName.toLowerCase()}`;
+              if (!storeProjectsMap.has(key)) {
+                storeProjectsMap.set(key, {
+                  key,
+                  name: projectName,
+                  category: cat,
+                  pics: new Set(),
+                  days: new Set()
+                });
+              }
+              const proj = storeProjectsMap.get(key);
+              proj.pics.add(member.name);
+              proj.days.add(d);
+            }
+          }
+        }
+
+        if (dayEntries.length > 0) {
+          const hasWork = dayEntries.some(
+            (e) => e.cat !== 'LB' && e.cat !== 'OF' && e.cat !== 'CT'
+          );
+          if (hasWork) workDays++;
+          if (dayEntries.some((e) => e.cat === 'LB')) liburDays++;
+          if (dayEntries.some((e) => e.cat === 'OF' || e.cat === 'CT')) offDays++;
+        }
+      }
+
+      memberStats.push({
+        id: member.id,
+        name: member.name,
+        role: member.role,
+        workDays,
+        totalSlotItems,
+        liburDays,
+        offDays,
+        catBreakdown
+      });
+    });
+
+    const activeMembersCount = memberStats.filter(
+      (m) => m.workDays > 0 || m.offDays > 0
+    ).length;
+
+    const peakMember = [...memberStats].sort(
+      (a, b) => b.totalSlotItems - a.totalSlotItems
+    )[0];
+
+    const projectsList = Array.from(storeProjectsMap.values())
+      .map((p) => {
+        const sortedDays = Array.from(p.days).sort((a, b) => a - b);
+        return {
+          ...p,
+          pics: Array.from(p.pics),
+          days: sortedDays,
+          dateRange:
+            sortedDays.length === 1
+              ? `${sortedDays[0]} ${activePeriodShort}`
+              : `${sortedDays[0]}–${sortedDays[sortedDays.length - 1]} ${activePeriodShort} (${sortedDays.length} hr)`
+        };
+      })
+      .sort((a, b) => a.days[0] - b.days[0]);
+
+    return {
+      totalWorkSlots,
+      totalLiburSlots,
+      totalOffSlots,
+      activeMembersCount,
+      peakMember,
+      categoryCounts,
+      memberStats,
+      projectsList
+    };
+  }, [teamData, periodDays, activePeriodShort]);
+
+  const annualReport = useMemo(() => {
+    const workloadCats = ['OS', 'RS', 'RJ', 'CS', 'TK', 'DP', 'DS', 'DC'];
+    const allCats = Object.keys(CATEGORIES);
+    const otherCats = allCats.filter((c) => c !== 'LB');
+    const totalDaysInSelectedYear =
+      selectedAnnualYear % 4 === 0 &&
+      (selectedAnnualYear % 100 !== 0 || selectedAnnualYear % 400 === 0)
+        ? 366
+        : 365;
+
+    let calendarHolidayDaysInYear = 0;
+    for (let m = 0; m < 12; m++) {
+      const mDays = buildMonthDays(selectedAnnualYear, m);
+      calendarHolidayDaysInYear += mDays.filter((d) => d.isDefaultOffDay).length;
+    }
+
+    const orderedPeriodKeys = Object.keys(periodsData)
+      .filter((pKey) => pKey.startsWith(`${selectedAnnualYear}-`))
+      .sort();
+
+    const memberMap = new Map();
+    Object.keys(periodsData)
+      .sort()
+      .forEach((pKey) => {
+        const list = periodsData[pKey] || [];
+        list.forEach((m) => {
+          if (!memberMap.has(m.id)) {
+            memberMap.set(m.id, {
+              id: m.id,
+              name: m.name,
+              role: m.role || 'IT Operations'
+            });
+          } else {
+            memberMap.get(m.id).name = m.name;
+            memberMap.get(m.id).role = m.role || memberMap.get(m.id).role;
+          }
+        });
+      });
+
+    const teamCategoryTotals = {};
+    allCats.forEach((c) => {
+      teamCategoryTotals[c] = 0;
+    });
+    let teamTotalWorkDays = 0;
+    let teamTotalWorkDays2027Calc = 0;
+    let teamTotalSelisihHariKerja = 0;
+
+    const rows = Array.from(memberMap.values()).map((baseMember) => {
+      let totalWorkDaysFromCats = 0;
+      const categoryDays = {};
+      allCats.forEach((c) => {
+        categoryDays[c] = 0;
+      });
+
+      orderedPeriodKeys.forEach((pKey) => {
+        const [yStr, mStr] = pKey.split('-');
+        const pDays = buildMonthDays(Number(yStr), Number(mStr) - 1);
+        const memberRecord = (periodsData[pKey] || []).find((m) => m.id === baseMember.id);
+        if (!memberRecord) return;
+
+        for (let d = 1; d <= pDays.length; d++) {
+          const dayCatsPresent = new Set();
+          for (let s = 1; s <= 5; s++) {
+            const val = memberRecord.slots?.[s]?.[d];
+            if (val && val.trim()) {
+              const cat = detectCategory(val.trim());
+              if (cat) dayCatsPresent.add(cat);
+            }
+          }
+          dayCatsPresent.forEach((catCode) => {
+            categoryDays[catCode] = (categoryDays[catCode] || 0) + 1;
+          });
+        }
+      });
+
+      workloadCats.forEach((wCat) => {
+        totalWorkDaysFromCats += categoryDays[wCat] || 0;
+      });
+
+      const recordedLb = categoryDays.LB || 0;
+      const lbDaysInYear = Math.max(calendarHolidayDaysInYear, recordedLb);
+      categoryDays.LB = lbDaysInYear;
+
+      const workDaysYearMinusHoliday = Math.max(0, totalDaysInSelectedYear - lbDaysInYear);
+      const selisihHariKerja = totalWorkDaysFromCats - workDaysYearMinusHoliday;
+
+      allCats.forEach((catCode) => {
+        teamCategoryTotals[catCode] =
+          (teamCategoryTotals[catCode] || 0) + (categoryDays[catCode] || 0);
+      });
+      teamTotalWorkDays += totalWorkDaysFromCats;
+      teamTotalWorkDays2027Calc += workDaysYearMinusHoliday;
+      teamTotalSelisihHariKerja += selisihHariKerja;
+
+      return {
+        id: baseMember.id,
+        name: baseMember.name,
+        role: baseMember.role,
+        totalWorkDays: totalWorkDaysFromCats,
+        workDaysYearMinusHoliday,
+        selisihHariKerja,
+        categoryDays
+      };
+    });
+
+    return {
+      rows,
+      otherCats,
+      teamCategoryTotals,
+      totalDaysInSelectedYear,
+      calendarHolidayDaysInYear,
+      teamTotalWorkDays,
+      teamTotalWorkDays2027Calc,
+      teamTotalSelisihHariKerja
+    };
+  }, [periodsData, selectedAnnualYear]);
+
+  const filteredTeam = useMemo(() => {
+    const totalDaysInMonth = periodDays.length;
+    const q = searchQuery.toLowerCase().trim();
+    return teamData.filter((member) => {
+      const hasAnyActivity = Object.values(member.slots).some(
+        (slotObj) => Object.keys(slotObj).length > 0
+      );
+      if (!showEmptyMembers && !hasAnyActivity) return false;
+      if (!q && selectedCategory === 'ALL') return true;
+
+      const nameMatch = member.name.toLowerCase().includes(q);
+      let activityMatch = false;
+      let categoryMatch = selectedCategory === 'ALL';
+
+      for (let s = 1; s <= 5; s++) {
+        for (let d = 1; d <= totalDaysInMonth; d++) {
+          const val = member.slots[s]?.[d];
+          if (val) {
+            if (q && val.toLowerCase().includes(q)) activityMatch = true;
+            if (selectedCategory !== 'ALL' && detectCategory(val) === selectedCategory) {
+              categoryMatch = true;
+            }
+          }
+        }
+      }
+
+      if (q && selectedCategory !== 'ALL') {
+        return (nameMatch || activityMatch) && categoryMatch;
+      }
+      if (q) return nameMatch || activityMatch;
+      return categoryMatch;
+    });
+  }, [teamData, searchQuery, selectedCategory, showEmptyMembers, periodDays]);
+
+  const activeCellDetail = useMemo(() => {
+    if (!selectedCell) return null;
+    const member = teamData.find((m) => m.id === selectedCell.memberId);
+    const dayObj = periodDays.find((d) => d.day === selectedCell.day);
+    if (!member || !dayObj) return null;
+
+    const slotsList = [1, 2, 3, 4, 5].map((slotNum) => {
+      const text = member.slots[slotNum]?.[dayObj.day] || '';
+      const cat = text.trim() ? detectCategory(text.trim()) : null;
+      return { slot: slotNum, text, cat };
+    });
+
+    return { member, dayObj, slotsList };
+  }, [selectedCell, teamData, periodDays]);
+
+  const handleSaveSlot = (memberId, day, slot, newText) => {
+    if (!isAdmin) {
+      showToast('Role User hanya memiliki akses lihat (View Only).');
+      return;
+    }
+    setTeamData((prev) =>
+      prev.map((m) => {
+        if (m.id !== memberId) return m;
+        const updatedSlots = { ...m.slots };
+        const updatedSlotDays = { ...updatedSlots[slot] };
+        if (!newText || !newText.trim()) {
+          delete updatedSlotDays[day];
+        } else {
+          updatedSlotDays[day] = newText.trim();
+        }
+        updatedSlots[slot] = updatedSlotDays;
+        return { ...m, slots: updatedSlots };
+      })
+    );
+    showToast('Jadwal berhasil diperbarui!');
+  };
+
+  const handleBulkAssign = ({ memberId, slot, startDay, endDay, text }) => {
+    if (!isAdmin) {
+      showToast('Role User hanya memiliki akses lihat (View Only).');
+      return;
+    }
+    if (!text.trim()) return;
+    const sDay = Math.min(startDay, endDay);
+    const eDay = Math.max(startDay, endDay);
+    setTeamData((prev) =>
+      prev.map((m) => {
+        if (m.id !== Number(memberId)) return m;
+        const updatedSlots = { ...m.slots };
+        const updatedSlotDays = { ...updatedSlots[slot] };
+        for (let d = sDay; d <= eDay; d++) {
+          updatedSlotDays[d] = text.trim();
+        }
+        updatedSlots[slot] = updatedSlotDays;
+        return { ...m, slots: updatedSlots };
+      })
+    );
+    showToast(`Berhasil menambahkan jadwal tgl ${sDay}–${eDay} ${activePeriodShort}!`);
+  };
+
+  const handleImportCsvSchedule = ({ matrixUpdates = [], rangeUpdates = [] }) => {
+    if (!isAdmin) {
+      showToast('Role User hanya memiliki akses lihat (View Only).');
+      return;
+    }
+    let appliedCount = 0;
+
+    setTeamData((prev) => {
+      const next = prev.map((m) => ({
+        ...m,
+        slots: {
+          1: { ...m.slots[1] },
+          2: { ...m.slots[2] },
+          3: { ...m.slots[3] },
+          4: { ...m.slots[4] },
+          5: { ...m.slots[5] }
+        }
+      }));
+
+      const findMember = (identifier) => {
+        if (!identifier) return null;
+        const raw = String(identifier).trim();
+        const byName = next.find((m) => m.name.toLowerCase() === raw.toLowerCase());
+        if (byName) return byName;
+        const byId = next.find((m) => String(m.id) === raw);
+        return byId || null;
+      };
+
+      matrixUpdates.forEach(({ memberId, memberName, slot, day, text }) => {
+        const target = memberId
+          ? next.find((m) => m.id === Number(memberId))
+          : findMember(memberName);
+        if (!target) return;
+        const slotNum = Math.min(5, Math.max(1, Number(slot) || 1));
+        const cleanText = (text || '').trim();
+        if (cleanText) {
+          target.slots[slotNum][day] = cleanText;
+        } else {
+          delete target.slots[slotNum][day];
+        }
+        appliedCount++;
+      });
+
+      rangeUpdates.forEach(({ memberId, memberName, slot, startDay, endDay, text }) => {
+        const target = memberId
+          ? next.find((m) => m.id === Number(memberId))
+          : findMember(memberName);
+        if (!target) return;
+        const slotNum = Math.min(5, Math.max(1, Number(slot) || 1));
+        const sDay = Math.min(startDay, endDay);
+        const eDay = Math.max(startDay, endDay);
+        for (let d = sDay; d <= eDay; d++) {
+          target.slots[slotNum][d] = text.trim();
+          appliedCount++;
+        }
+      });
+
+      return next;
+    });
+
+    showToast(`Import CSV selesai: ${appliedCount} sel jadwal diterapkan ke ${activePeriodLabel}!`);
+  };
+
+  const handleAddMember = ({ name, role }) => {
+    if (!isAdmin) {
+      showToast('Role User hanya memiliki akses lihat (View Only).');
+      return;
+    }
+    const cleanName = (name || '').trim();
+    if (!cleanName) return;
+    const cleanRole = (role || 'IT Operations').trim();
+
+    setPeriodsData((prev) => {
+      const next = { ...prev };
+      Object.keys(next).forEach((pKey) => {
+        const list = next[pKey] || [];
+        const nextId = list.reduce((maxId, item) => Math.max(maxId, Number(item.id) || 0), 0) + 1;
+        const [yStr, mStr] = pKey.split('-');
+        const pDays = buildMonthDays(Number(yStr), Number(mStr) - 1);
+        const slots = createEmptySlots();
+        pDays.forEach((dMeta) => {
+          if (dMeta.isDefaultOffDay) {
+            slots[1][dMeta.day] = 'Libur';
+          }
+        });
+        next[pKey] = [...list, { id: nextId, name: cleanName, role: cleanRole, slots }];
+        persistPeriodToSupabase(pKey, next[pKey]);
+      });
+      return next;
+    });
+    showToast(`Anggota "${cleanName}" berhasil ditambahkan!`);
+  };
+
+  const handleUpdateMember = (memberId, { name, role }) => {
+    if (!isAdmin) {
+      showToast('Role User hanya memiliki akses lihat (View Only).');
+      return;
+    }
+    const cleanName = (name || '').trim();
+    if (!cleanName) return;
+    const cleanRole = (role || 'IT Operations').trim();
+
+    setPeriodsData((prev) => {
+      const next = { ...prev };
+      Object.keys(next).forEach((pKey) => {
+        next[pKey] = (next[pKey] || []).map((m) =>
+          m.id === memberId ? { ...m, name: cleanName, role: cleanRole } : m
+        );
+        persistPeriodToSupabase(pKey, next[pKey]);
+      });
+      return next;
+    });
+    showToast(`Data anggota "${cleanName}" berhasil diperbarui!`);
+  };
+
+  const handleDeleteMember = (memberId) => {
+    if (!isAdmin) {
+      showToast('Role User hanya memiliki akses lihat (View Only).');
+      return;
+    }
+    const target = teamData.find((m) => m.id === memberId);
+    setPeriodsData((prev) => {
+      const next = { ...prev };
+      Object.keys(next).forEach((pKey) => {
+        next[pKey] = (next[pKey] || []).filter((m) => m.id !== memberId);
+        persistPeriodToSupabase(pKey, next[pKey]);
+      });
+      return next;
+    });
+    if (selectedCell?.memberId === memberId) setSelectedCell(null);
+    if (editModal?.memberId === memberId) setEditModal(null);
+    showToast(`Anggota "${target?.name || memberId}" berhasil dihapus!`);
+  };
+
+  const handleExportCSV = () => {
+    const totalDaysInMonth = periodDays.length;
+    const headers = [
+      'No',
+      'Nama Anggota',
+      'Slot',
+      ...periodDays.map((d) => `${d.day} ${activePeriodShort}`)
+    ];
+    const rows = [headers.join(',')];
+
+    teamData.forEach((member) => {
+      for (let s = 1; s <= 5; s++) {
+        const row = [
+          s === 1 ? member.id : '',
+          s === 1 ? `"${member.name}"` : '',
+          `Slot ${s}`
+        ];
+        for (let d = 1; d <= totalDaysInMonth; d++) {
+          const val = member.slots[s]?.[d] || '';
+          row.push(`"${val.replace(/"/g, '""')}"`);
+        }
+        rows.push(row.join(','));
+      }
+    });
+
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute(
+      'download',
+      `Task_Management_Tim_IT_${activePeriodShort.replace(/\s+/g, '_')}_${selectedPeriod.year}.csv`
+    );
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast(`File CSV ${activePeriodLabel} berhasil diunduh!`);
+  };
+
+  const handleLogout = () => {
+    setAuthSession(null);
+    setLoginPassword('');
+    setLoginError('');
+    setEditModal(null);
+    setSelectedCell(null);
+    setActiveTab('matrix');
+  };
+
+  const handleSelectTab = (tabId) => {
+    setSelectedCell(null);
+    setEditModal(null);
+    setActiveTab(tabId);
+  };
+
+  const handleLoginSubmit = (e) => {
+    e.preventDefault();
+    const cleanPass = loginPassword.trim();
+
+    if (loginRole === 'user') {
+      if (cleanPass === 'hardware') {
+        setAuthSession({ role: 'user', label: 'User (Hanya View)' });
+        setLoginError('');
+        setLoginPassword('');
+        setActiveTab('matrix');
+        showToast('Login berhasil sebagai User (Mode Lihat Saja).');
+      } else {
+        setLoginError('Password User tidak sesuai. Silakan coba lagi.');
+      }
+      return;
+    }
+
+    if (loginRole === 'admin') {
+      if (cleanPass === '2027') {
+        setAuthSession({ role: 'admin', label: 'Administrator (Full Access)' });
+        setLoginError('');
+        setLoginPassword('');
+        setActiveTab('matrix');
+        showToast('Login berhasil sebagai Administrator (Akses Penuh).');
+      } else {
+        setLoginError('Password Administrator tidak sesuai. Silakan coba lagi.');
+      }
+    }
+  };
+
+  if (!authSession) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-lg p-6 space-y-5">
+          <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+            <div className="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
+              <FileSpreadsheet className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-slate-900 tracking-tight">
+                Login Task Management Tim IT
+              </h1>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Pilih role akses dan masukkan password untuk masuk ke dashboard
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleLoginSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Pilih Role Akses
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginRole('user');
+                    setLoginError('');
+                  }}
+                  className={`px-3 py-2.5 rounded-xl text-xs font-semibold border text-left transition ${
+                    loginRole === 'user'
+                      ? 'bg-indigo-50 text-indigo-800 border-indigo-300 shadow-2xs'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <div>User</div>
+                  <div className="text-[10px] font-normal opacity-80 mt-0.5">
+                    Hanya View
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginRole('admin');
+                    setLoginError('');
+                  }}
+                  className={`px-3 py-2.5 rounded-xl text-xs font-semibold border text-left transition ${
+                    loginRole === 'admin'
+                      ? 'bg-indigo-50 text-indigo-800 border-indigo-300 shadow-2xs'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <div>Administrator</div>
+                  <div className="text-[10px] font-normal opacity-80 mt-0.5">
+                    Full Access
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Password {loginRole === 'admin' ? 'Administrator' : 'User'}
+              </label>
+              <input
+                type="password"
+                value={loginPassword}
+                onChange={(e) => {
+                  setLoginPassword(e.target.value);
+                  if (loginError) setLoginError('');
+                }}
+                placeholder="Masukkan password..."
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                autoFocus
+              />
+            </div>
+
+            {loginError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                {loginError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm"
+            >
+              Masuk Dashboard
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans">
+      {toastMessage && (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 text-sm">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
+                <FileSpreadsheet className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+                    Dashboard Task Management Tim IT
+                  </h1>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    {activePeriodLabel}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Monitoring jadwal operasional, deployment toko (Azko, Selma, Neka), dan shift duty 15 anggota tim
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className={`inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${
+                  isAdmin
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-slate-100 text-slate-700 border-slate-200'
+                }`}
+              >
+                Role: {authSession.label}
+              </span>
+              <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50/80 text-indigo-800 border border-indigo-200">
+                DB: {syncStatus}
+              </span>
+              {isAdmin && (
+                <button
+                  onClick={() => setActiveTab('editor')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Tambah / Edit Jadwal
+                </button>
+              )}
+              <button
+                onClick={handleExportCSV}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition shadow-2xs"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-500" />
+                Export CSV
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition"
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                Periode Bulan:
+              </span>
+
+              <button
+                type="button"
+                onClick={handlePrevMonth}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition"
+                title="Bulan Sebelumnya"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Prev</span>
+              </button>
+
+              <div className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                {activePeriodLabel}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleNextMonth}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition"
+                title="Bulan Berikutnya"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="text-xs text-slate-500 font-medium">
+              Periode aktif: <strong className="text-slate-800">{activePeriodLabel}</strong> ({periodDays.length} hari)
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 mt-4 overflow-x-auto pb-0.5">
+            {[
+              { id: 'matrix', label: 'Matriks & Timeline', IconComp: Calendar },
+              { id: 'daily', label: 'Laporan Harian (Roster)', IconComp: UserCheck },
+              { id: 'analytics', label: 'Ringkasan & Beban Kerja', IconComp: BarChart3 },
+              { id: 'annual', label: 'Laporan Tahunan', IconComp: FileSpreadsheet },
+              ...(isAdmin
+                ? [{ id: 'editor', label: 'Editor & Simulator Jadwal', IconComp: Edit3 }]
+                : [])
+            ].map((tab) => {
+              const IconComp = tab.IconComp || FileSpreadsheet;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleSelectTab(tab.id)}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition ${
+                    isActive
+                      ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  <IconComp className={`w-4 h-4 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+        {activeTab !== 'annual' && (
+          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500">Total Man-Days Terjadwal</span>
+                <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <Briefcase className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-2xl font-bold text-slate-900">{analytics.totalWorkSlots}</span>
+                <span className="text-xs text-slate-500">slot kerja aktif</span>
+              </div>
+              <p className="text-[11px] text-slate-400 mt-1">
+                {analytics.totalLiburSlots} Libur (merah tua) · {analytics.totalOffSlots} Off (merah muda)
+              </p>
+            </div>
+
+            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500">Proyek Toko & Task Aktif</span>
+                <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
+                  <Store className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-2xl font-bold text-slate-900">{analytics.projectsList.length}</span>
+                <span className="text-xs text-slate-500">lokasi / project</span>
+              </div>
+              <p className="text-[11px] text-slate-400 mt-1 truncate">
+                Azko, Selma, Neka & Phoenix KLO
+              </p>
+            </div>
+
+            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500">Beban Kerja Tertinggi</span>
+                <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-lg font-bold text-slate-900 truncate">
+                  {analytics.peakMember?.name || '-'}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                {analytics.peakMember?.totalSlotItems || 0} slot tugas (hingga 4 toko paralel)
+              </p>
+            </div>
+
+            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500">Anggota Tim Terjadwal</span>
+                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <Users className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-2xl font-bold text-slate-900">
+                  {analytics.activeMembersCount}
+                </span>
+                <span className="text-xs text-slate-500">/ {teamData.length} anggota</span>
+              </div>
+              <p className="text-[11px] text-slate-400 mt-1">
+                {teamData.length - analytics.activeMembersCount} slot anggota masih kosong
+              </p>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'matrix' && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari nama anggota atau toko (misal: Azko, Maros, Neka, Ferly)..."
+                    className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    onClick={() => expandAllMembers(!anyMemberExpanded)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition border ${
+                      anyMemberExpanded
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                        : 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                    }`}
+                  >
+                    <Layers className="w-3.5 h-3.5" />
+                    {anyMemberExpanded ? 'Collapse Semua Detail' : 'Expand Semua Detail'}
+                  </button>
+
+                  <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
+                    {[
+                      { id: 'auto', label: 'Lebar: Auto' },
+                      { id: 'compact', label: 'Ringkas' },
+                      { id: 'wide', label: 'Detail Lebar' }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setColumnWidthMode(opt.id)}
+                        className={`px-2 py-1 rounded-md font-medium transition ${
+                          columnWidthMode === opt.id
+                            ? 'bg-white text-slate-900 shadow-2xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={showEmptyMembers}
+                      onChange={(e) => setShowEmptyMembers(e.target.checked)}
+                      className="rounded text-indigo-600 focus:ring-indigo-500"
+                    />
+                    Tampilkan Anggota 14–15
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-slate-100">
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mr-1 flex items-center gap-1">
+                  <Filter className="w-3 h-3" /> Filter Kode:
+                </span>
+                <button
+                  onClick={() => setSelectedCategory('ALL')}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+                    selectedCategory === 'ALL'
+                      ? 'bg-slate-800 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  Semua (
+                  {analytics.totalWorkSlots +
+                    analytics.totalLiburSlots +
+                    analytics.totalOffSlots}
+                  )
+                </button>
+                {Object.values(CATEGORIES).map((cat) => {
+                  const count = analytics.categoryCounts[cat.code] || 0;
+                  const isSelected = selectedCategory === cat.code;
+                  return (
+                    <button
+                      key={cat.code}
+                      onClick={() =>
+                        setSelectedCategory(isSelected ? 'ALL' : cat.code)
+                      }
+                      style={{
+                        backgroundColor: isSelected ? cat.text : cat.bg,
+                        color: isSelected ? '#FFFFFF' : cat.text,
+                        borderColor: cat.border
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border transition"
+                    >
+                      <span>{cat.code}</span>
+                      <span className="font-normal opacity-90">- {cat.label}</span>
+                      <span className="ml-0.5 text-[10px] opacity-80">({count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-col xl:flex-row gap-4 items-start">
+              <div className="w-full xl:flex-1 bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+                <div className="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between text-xs text-slate-500">
+                  <span>
+                    Klik nama anggota untuk <strong>Expand Detail Task</strong> (Slot 1–5) atau klik sel untuk inspeksi & edit jadwal.
+                  </span>
+                  <span className="hidden sm:inline font-medium text-slate-600">
+                    Menampilkan {filteredTeam.length} dari {teamData.length} anggota
+                  </span>
+                </div>
+
+                <div className="overflow-auto max-h-[70vh] relative">
+                  <table className="w-full border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-100/95 border-b border-slate-200">
+                        <th className="sticky top-0 left-0 z-30 bg-slate-100 px-3 py-2.5 text-left font-bold text-slate-700 border-r border-b border-slate-200 min-w-[195px] shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)]">
+                          Anggota Tim
+                        </th>
+                        {periodDays.map((d) => (
+                          <th
+                            key={d.day}
+                            style={{ minWidth: dateColMinWidth }}
+                            className={`sticky top-0 z-20 px-1.5 py-2 text-center border-r border-b border-slate-200/90 transition-all ${
+                              d.isHoliday
+                                ? 'bg-red-200 text-red-900'
+                                : d.isWeekend
+                                ? 'bg-red-100 text-red-800'
+                                : 'bg-slate-100 text-slate-700'
+                            }`}
+                            title={`${d.dayFull}, ${d.dateStr}${
+                              d.holidayName ? ` (Hari Besar: ${d.holidayName})` : ''
+                            }${d.isDefaultOffDay ? ' • Default Libur' : ''}`}
+                          >
+                            <div className="text-[10px] font-normal opacity-80">
+                              {d.dayShort}
+                            </div>
+                            <div className="font-bold text-xs">
+                              {isWideColumnActive ? `${d.day} ${activePeriodShort}` : d.day}
+                            </div>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+
+                    <tbody className="divide-y divide-slate-200">
+                      {filteredTeam.map((member) => {
+                        const isExpanded = !!expandedMembers[member.id];
+                        const q = searchQuery.toLowerCase().trim();
+
+                        return (
+                          <React.Fragment key={member.id}>
+                            <tr
+                              className={`transition-colors group ${
+                                isExpanded ? 'bg-indigo-50/30' : 'hover:bg-slate-50/90'
+                              }`}
+                            >
+                              <td
+                                className={`sticky left-0 z-10 px-3 py-2 border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] ${
+                                  isExpanded
+                                    ? 'bg-indigo-50'
+                                    : 'bg-white group-hover:bg-slate-50'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-1.5">
+                                  <button
+                                    onClick={() => toggleMemberExpand(member.id)}
+                                    className="flex items-center gap-1.5 text-left font-semibold text-slate-800 hover:text-indigo-600 transition truncate"
+                                    title="Klik untuk buka/tutup detail task (Slot 1–5)"
+                                  >
+                                    <span className="w-5 h-5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold flex items-center justify-center shrink-0">
+                                      {member.id}
+                                    </span>
+                                    <span className="truncate">{member.name}</span>
+                                  </button>
+                                  <button
+                                    onClick={() => toggleMemberExpand(member.id)}
+                                    className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold transition shrink-0 ${
+                                      isExpanded
+                                        ? 'bg-indigo-600 text-white'
+                                        : 'bg-slate-100 text-slate-500 hover:bg-indigo-100 hover:text-indigo-700'
+                                    }`}
+                                  >
+                                    {isExpanded ? (
+                                      <>
+                                        <span>Tutup</span>
+                                        <ChevronUp className="w-3 h-3" />
+                                      </>
+                                    ) : (
+                                      <>
+                                        <span>Detail</span>
+                                        <ChevronDown className="w-3 h-3" />
+                                      </>
+                                    )}
+                                  </button>
+                                </div>
+                              </td>
+
+                              {periodDays.map((d) => {
+                                const entries = [];
+                                for (let s = 1; s <= 5; s++) {
+                                  const val = member.slots[s]?.[d.day];
+                                  if (val && val.trim()) {
+                                    entries.push({
+                                      slot: s,
+                                      text: val,
+                                      cat: detectCategory(val)
+                                    });
+                                  }
+                                }
+
+                                const isSelected =
+                                  selectedCell?.memberId === member.id &&
+                                  selectedCell?.day === d.day;
+
+                                const matchesSearch =
+                                  q &&
+                                  entries.some((e) =>
+                                    e.text.toLowerCase().includes(q)
+                                  );
+                                const matchesCat =
+                                  selectedCategory !== 'ALL' &&
+                                  entries.some((e) => e.cat === selectedCategory);
+                                const isDimmed =
+                                  (q &&
+                                    !matchesSearch &&
+                                    !member.name.toLowerCase().includes(q)) ||
+                                  (selectedCategory !== 'ALL' && !matchesCat);
+
+                                const primaryCat = entries[0]?.cat
+                                  ? CATEGORIES[entries[0].cat]
+                                  : null;
+                                const combinedLabel = entries
+                                  .map((e) => e.cat)
+                                  .join('/');
+
+                                return (
+                                  <td
+                                    key={d.day}
+                                    onClick={() =>
+                                      setSelectedCell({
+                                        memberId: member.id,
+                                        day: d.day
+                                      })
+                                    }
+                                    style={
+                                      primaryCat
+                                        ? {
+                                            backgroundColor: primaryCat.bg,
+                                            color: primaryCat.text
+                                          }
+                                        : undefined
+                                    }
+                                    className={`px-1.5 py-1.5 text-center border-r border-slate-200/80 cursor-pointer select-none transition relative ${
+                                      !primaryCat
+                                        ? d.isHoliday
+                                          ? 'bg-rose-50/40'
+                                          : d.isWeekend
+                                          ? 'bg-slate-50/80'
+                                          : 'bg-white'
+                                        : ''
+                                    } ${isDimmed ? 'opacity-25' : 'opacity-100'} ${
+                                      isSelected
+                                        ? 'ring-2 ring-inset ring-indigo-600 font-bold'
+                                        : 'hover:brightness-95'
+                                    } ${
+                                      matchesSearch
+                                        ? 'ring-2 ring-inset ring-amber-500'
+                                        : ''
+                                    }`}
+                                  >
+                                    {entries.length > 0 ? (
+                                      <div className="font-bold text-[10px] leading-tight tracking-tight">
+                                        {combinedLabel}
+                                        {isWideColumnActive && entries.length > 1 && (
+                                          <span className="ml-1 font-normal opacity-80">
+                                            ({entries.length} task)
+                                          </span>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <span className="text-slate-300 text-[10px]">·</span>
+                                    )}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+
+                            {isExpanded &&
+                              [1, 2, 3, 4, 5].map((slotNum) => {
+                                const totalDaysInMonth = periodDays.length;
+                                const segments = [];
+                                let dIdx = 1;
+                                while (dIdx <= totalDaysInMonth) {
+                                  const currentText = (member.slots[slotNum]?.[dIdx] || '').trim();
+                                  if (!currentText) {
+                                    segments.push({
+                                      startDay: dIdx,
+                                      endDay: dIdx,
+                                      span: 1,
+                                      text: ''
+                                    });
+                                    dIdx++;
+                                  } else {
+                                    let endDay = dIdx;
+                                    while (
+                                      endDay + 1 <= totalDaysInMonth &&
+                                      (member.slots[slotNum]?.[endDay + 1] || '').trim() ===
+                                        currentText
+                                    ) {
+                                      endDay++;
+                                    }
+                                    segments.push({
+                                      startDay: dIdx,
+                                      endDay,
+                                      span: endDay - dIdx + 1,
+                                      text: currentText
+                                    });
+                                    dIdx = endDay + 1;
+                                  }
+                                }
+
+                                return (
+                                  <tr
+                                    key={`${member.id}-slot-${slotNum}`}
+                                    className="bg-slate-50/70 text-[11px]"
+                                  >
+                                    <td className="sticky left-0 z-10 bg-slate-100 pl-8 pr-3 py-1.5 border-r border-slate-200 text-slate-600 font-semibold whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
+                                      └ Slot {slotNum}
+                                    </td>
+                                    {segments.map((seg) => {
+                                      const dayMeta = periodDays[seg.startDay - 1];
+                                      const catCode = seg.text ? detectCategory(seg.text) : null;
+                                      const catMeta = catCode ? CATEGORIES[catCode] : null;
+                                      const matchesSegSearch =
+                                        q && seg.text.toLowerCase().includes(q);
+                                      const matchesSegCat =
+                                        selectedCategory !== 'ALL' &&
+                                        catCode === selectedCategory;
+                                      const isSegDimmed =
+                                        (q &&
+                                          !matchesSegSearch &&
+                                          !member.name.toLowerCase().includes(q)) ||
+                                        (selectedCategory !== 'ALL' &&
+                                          seg.text &&
+                                          !matchesSegCat);
+
+                                      return (
+                                        <td
+                                          key={`${slotNum}-${seg.startDay}`}
+                                          colSpan={seg.span}
+                                          onClick={() => {
+                                            setSelectedCell({
+                                              memberId: member.id,
+                                              day: seg.startDay
+                                            });
+                                            if (isAdmin) {
+                                              setEditModal({
+                                                memberId: member.id,
+                                                day: seg.startDay,
+                                                slot: slotNum,
+                                                text: seg.text
+                                              });
+                                            }
+                                          }}
+                                          style={
+                                            catMeta
+                                              ? {
+                                                  backgroundColor: catMeta.bg,
+                                                  color: catMeta.text,
+                                                  borderColor: catMeta.border
+                                                }
+                                              : undefined
+                                          }
+                                          className={`px-2 py-1.5 border-r border-slate-200/80 cursor-pointer transition align-middle ${
+                                            !catMeta
+                                              ? dayMeta.isHoliday
+                                                ? 'bg-rose-50/30 hover:bg-indigo-50/50'
+                                                : dayMeta.isWeekend
+                                                ? 'bg-slate-100/60 hover:bg-indigo-50/50'
+                                                : 'bg-white/80 hover:bg-indigo-50/50'
+                                              : 'hover:brightness-95'
+                                          } ${isSegDimmed ? 'opacity-25' : 'opacity-100'} ${
+                                            matchesSegSearch
+                                              ? 'ring-2 ring-inset ring-amber-500'
+                                              : ''
+                                          }`}
+                                        >
+                                          {seg.text ? (
+                                            <div className="flex items-center justify-between gap-1.5 text-left">
+                                              <span className="font-semibold text-[11px] leading-snug whitespace-normal break-words">
+                                                {seg.text}
+                                              </span>
+                                              {seg.span > 1 && (
+                                                <span
+                                                  style={{
+                                                    borderColor: catMeta?.border,
+                                                    backgroundColor: 'rgba(255,255,255,0.55)'
+                                                  }}
+                                                  className="px-1.5 py-0.2 rounded text-[9px] font-bold border shrink-0 whitespace-nowrap"
+                                                >
+                                                  {seg.startDay}–{seg.endDay} {activePeriodShort}
+                                                </span>
+                                              )}
+                                            </div>
+                                          ) : (
+                                            <div className="text-center text-slate-300 text-[10px]">
+                                              —
+                                            </div>
+                                          )}
+                                        </td>
+                                      );
+                                    })}
+                                  </tr>
+                                );
+                              })}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="w-full xl:w-80 shrink-0 bg-white rounded-xl border border-slate-200 p-4 shadow-2xs sticky top-28">
+                {activeCellDetail ? (
+                  <div className="space-y-3.5">
+                    <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+                      <div>
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+                          Detail Jadwal Harian
+                        </span>
+                        <h3 className="text-base font-bold text-slate-900 mt-0.5">
+                          {activeCellDetail.member.name}
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          {activeCellDetail.dayObj.dayFull}, {activeCellDetail.dayObj.dateStr}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setSelectedCell(null)}
+                        className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-2">
+                      {activeCellDetail.slotsList.map((item) => {
+                        const catMeta = item.cat ? CATEGORIES[item.cat] : null;
+                        return (
+                          <div
+                            key={item.slot}
+                            className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 flex items-start justify-between gap-2"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[11px] font-bold text-slate-500">
+                                  Slot {item.slot}
+                                </span>
+                                {catMeta && (
+                                  <span
+                                    style={{
+                                      backgroundColor: catMeta.bg,
+                                      color: catMeta.text,
+                                      borderColor: catMeta.border
+                                    }}
+                                    className="px-1.5 py-0.2 rounded text-[10px] font-bold border"
+                                  >
+                                    {catMeta.code}
+                                  </span>
+                                )}
+                              </div>
+                              <p
+                                className={`text-xs mt-0.5 break-words ${
+                                  item.text
+                                    ? 'font-medium text-slate-800'
+                                    : 'italic text-slate-400'
+                                }`}
+                              >
+                                {item.text || 'Kosong'}
+                              </p>
+                            </div>
+
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditModal({
+                                    memberId: activeCellDetail.member.id,
+                                    day: activeCellDetail.dayObj.day,
+                                    slot: item.slot,
+                                    text: item.text
+                                  })
+                                }
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition shrink-0"
+                                title={`Edit Slot ${item.slot}`}
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="py-8 text-center space-y-2">
+                    <Calendar className="w-8 h-8 text-slate-300 mx-auto" />
+                    <p className="text-xs font-semibold text-slate-600">
+                      Pilih Sel Jadwal
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      Klik salah satu tanggal pada baris anggota untuk melihat detail Slot 1–5.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'daily' && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Laporan Harian — {selectedDailyDate} {activePeriodLabel}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Ringkasan aktivitas harian seluruh anggota tim pada tanggal terpilih
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedDailyDate((d) => Math.max(1, Number(d) - 1))
+                  }
+                  className="p-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <select
+                  value={selectedDailyDate}
+                  onChange={(e) => setSelectedDailyDate(Number(e.target.value))}
+                  className="px-3 py-2 text-xs sm:text-sm font-semibold border border-slate-300 rounded-lg bg-white"
+                >
+                  {periodDays.map((d) => (
+                    <option key={d.day} value={d.day}>
+                      {d.day} {activePeriodShort} ({d.dayFull})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedDailyDate((d) =>
+                      Math.min(periodDays.length, Number(d) + 1)
+                    )
+                  }
+                  className="p-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                  <thead>
+                    <tr className="bg-[#1e3a8a] text-white">
+                      <th className="py-2.5 px-3.5 font-bold border-r border-blue-900/40 w-48 sm:w-56">
+                        Anggota Tim
+                      </th>
+                      <th className="py-2.5 px-3.5 font-bold">
+                        Aktivitas Hari Ini
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {teamData.map((member) => {
+                      const dayNum = Math.min(
+                        Math.max(Number(selectedDailyDate) || 1, 1),
+                        periodDays.length
+                      );
+                      const dayEntries = [];
+                      for (let s = 1; s <= 5; s++) {
+                        const val = (member.slots[s]?.[dayNum] || '').trim();
+                        if (val) {
+                          dayEntries.push({
+                            slot: s,
+                            text: val,
+                            cat: detectCategory(val)
+                          });
+                        }
+                      }
+
+                      const hasActivity = dayEntries.length > 0;
+                      const primaryCat = hasActivity
+                        ? CATEGORIES[dayEntries[0].cat] || CATEGORIES.TK
+                        : null;
+                      const combinedText = dayEntries.map((e) => e.text).join(' + ');
+
+                      return (
+                        <tr
+                          key={member.id}
+                          className="transition-colors hover:brightness-[0.99]"
+                        >
+                          <td className="py-2 px-3.5 font-bold text-slate-900 bg-white border-r border-slate-200 align-middle">
+                            {member.name}
+                          </td>
+                          <td
+                            style={
+                              primaryCat
+                                ? {
+                                    backgroundColor: primaryCat.bg,
+                                    color: primaryCat.text
+                                  }
+                                : { backgroundColor: '#FFFFFF', color: '#94A3B8' }
+                            }
+                            className={`py-2 px-3.5 align-middle ${
+                              hasActivity
+                                ? 'font-medium whitespace-normal break-words'
+                                : 'italic text-slate-400'
+                            }`}
+                          >
+                            {hasActivity ? combinedText : 'Tidak ada aktivitas'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'analytics' && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                <div className="border-b border-slate-100 pb-2.5">
+                  <h2 className="text-base font-bold text-slate-900">
+                    Beban Kerja per Anggota — {activePeriodLabel}
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Kategori Libur (LB) dikecualikan dari perhitungan beban kerja & rekap kategori
+                  </p>
+                </div>
+
+                <div className="space-y-2.5">
+                  {[...analytics.memberStats]
+                    .sort((a, b) => b.totalSlotItems - a.totalSlotItems)
+                    .map((st) => {
+                      const maxItems = Math.max(
+                        1,
+                        ...analytics.memberStats.map((x) => x.totalSlotItems)
+                      );
+                      const pct = Math.round((st.totalSlotItems / maxItems) * 100);
+                      return (
+                        <div key={st.id} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-slate-800">
+                              {st.name}{' '}
+                              <span className="font-normal text-slate-400">
+                                ({st.role})
+                              </span>
+                            </span>
+                            <span className="font-bold text-indigo-700">
+                              {st.totalSlotItems} slot · {st.workDays} hr kerja
+                            </span>
+                          </div>
+                          <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                            <div
+                              style={{ width: `${pct}%` }}
+                              className="h-full bg-indigo-600 rounded-full transition-all"
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                  <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
+                    Rekap Slot per Kategori (Tanpa Libur)
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {Object.values(CATEGORIES)
+                      .filter((c) => c.code !== 'LB')
+                      .map((cat) => (
+                        <div
+                          key={cat.code}
+                          style={{
+                            backgroundColor: cat.bg,
+                            color: cat.text,
+                            borderColor: cat.border
+                          }}
+                          className="p-2.5 rounded-lg border flex items-center justify-between"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold">{cat.code}</div>
+                            <div className="text-[10px] truncate opacity-85">
+                              {cat.label}
+                            </div>
+                          </div>
+                          <span className="text-sm font-extrabold ml-2">
+                            {analytics.categoryCounts[cat.code] || 0}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
+                  <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
+                    Proyek Toko & Task Aktif ({analytics.projectsList.length})
+                  </h3>
+                  {analytics.projectsList.length > 0 ? (
+                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                      {analytics.projectsList.map((proj) => {
+                        const cMeta = CATEGORIES[proj.category] || CATEGORIES.TK;
+                        return (
+                          <div
+                            key={proj.key}
+                            className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 flex items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <div className="font-bold text-slate-900 truncate">
+                                {proj.name}
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                PIC: {proj.pics.join(', ')} · {proj.dateRange}
+                              </div>
+                            </div>
+                            <span
+                              style={{
+                                backgroundColor: cMeta.bg,
+                                color: cMeta.text,
+                                borderColor: cMeta.border
+                              }}
+                              className="px-2 py-0.5 rounded text-[10px] font-bold border shrink-0"
+                            >
+                              {cMeta.code}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-400 italic">
+                      Belum ada proyek toko tercatat pada periode ini.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'annual' && (
+          <AppErrorBoundary>
+            <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                    Laporan Tahunan — Tahun {selectedAnnualYear}
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    Ringkasan Hari Kerja & Kategori per anggota tim dalam satu tampilan proporsional
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="annual-year-select"
+                    className="text-xs font-semibold text-slate-700"
+                  >
+                    Tahun:
+                  </label>
+                  <select
+                    id="annual-year-select"
+                    value={selectedAnnualYear}
+                    onChange={(e) => setSelectedAnnualYear(Number(e.target.value))}
+                    className="px-2.5 py-1.5 text-xs font-bold border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    {Array.from({ length: 2050 - 2026 + 1 }, (_, idx) => 2026 + idx).map(
+                      (yr) => (
+                        <option key={yr} value={yr}>
+                          {yr}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+              </div>
+
+              <div className="w-full overflow-x-auto">
+                <table className="w-full table-fixed text-left border-collapse text-[11px] leading-tight">
+                  <thead>
+                    <tr className="bg-slate-100 border-y border-slate-200 text-slate-700">
+                      <th className="w-[105px] py-2 px-1.5 font-bold border-r border-slate-200 whitespace-normal break-words align-middle">
+                        Anggota Tim
+                      </th>
+                      <th className="w-[64px] bg-slate-100 text-slate-900 py-2 px-1 font-bold border-r border-slate-200 text-center whitespace-normal break-words align-middle">
+                        Total Hari {selectedAnnualYear}
+                      </th>
+                      <th
+                        style={{
+                          backgroundColor: CATEGORIES.LB.bg,
+                          color: CATEGORIES.LB.text
+                        }}
+                        className="w-[62px] py-2 px-1 font-bold border-r border-slate-200 text-center whitespace-normal break-words align-middle"
+                      >
+                        Libur {selectedAnnualYear}
+                      </th>
+                      <th className="w-[70px] bg-emerald-50 text-emerald-900 py-2 px-1 font-bold border-r border-slate-200 text-center whitespace-normal break-words align-middle">
+                        Total Hari Kerja {selectedAnnualYear}
+                      </th>
+                      {annualReport.otherCats.map((catCode) => {
+                        const cat = CATEGORIES[catCode];
+                        return (
+                          <th
+                            key={cat.code}
+                            style={{ backgroundColor: cat.bg, color: cat.text }}
+                            className="py-2 px-1 font-bold border-r border-slate-200/80 text-center whitespace-normal break-words align-middle"
+                            title={cat.label}
+                          >
+                            {cat.label}
+                          </th>
+                        );
+                      })}
+                      <th className="w-[72px] bg-indigo-50 text-indigo-900 py-2 px-1 font-bold border-r border-slate-200 text-center whitespace-normal break-words align-middle">
+                        Total Hari Kerja Tim
+                      </th>
+                      <th className="w-[68px] bg-amber-50 text-amber-900 py-2 px-1 font-bold text-center whitespace-normal break-words align-middle">
+                        Selisih Hari Kerja
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {annualReport.rows.map((row) => (
+                      <tr key={row.id} className="hover:bg-slate-50/90">
+                        <td className="bg-white py-1.5 px-1.5 font-semibold text-slate-800 border-r border-slate-200 whitespace-normal break-words align-middle">
+                          {row.id}. {row.name}
+                        </td>
+                        <td className="py-1.5 px-1 text-center font-bold text-slate-800 bg-slate-50/70 border-r border-slate-200 whitespace-normal break-words align-middle">
+                          {annualReport.totalDaysInSelectedYear} hr
+                        </td>
+                        <td
+                          style={{
+                            backgroundColor: CATEGORIES.LB.bg,
+                            color: CATEGORIES.LB.text
+                          }}
+                          className="py-1.5 px-1 text-center border-r border-slate-200 font-bold whitespace-normal break-words align-middle"
+                        >
+                          {row.categoryDays.LB || 0} hr
+                        </td>
+                        <td className="py-1.5 px-1 text-center font-bold text-emerald-800 bg-emerald-50/50 border-r border-slate-200 whitespace-normal break-words align-middle">
+                          {row.workDaysYearMinusHoliday} hr
+                        </td>
+                        {annualReport.otherCats.map((catCode) => {
+                          const val = row.categoryDays[catCode] || 0;
+                          return (
+                            <td
+                              key={catCode}
+                              className="py-1.5 px-1 text-center border-r border-slate-100 font-medium text-slate-700 whitespace-normal break-words align-middle"
+                            >
+                              {val > 0 ? `${val} hr` : <span className="text-slate-300">-</span>}
+                            </td>
+                          );
+                        })}
+                        <td className="py-1.5 px-1 text-center font-bold text-indigo-800 bg-indigo-50/40 border-r border-slate-200 whitespace-normal break-words align-middle">
+                          {row.totalWorkDays} hr
+                        </td>
+                        <td
+                          className={`py-1.5 px-1 text-center font-bold whitespace-normal break-words align-middle ${
+                            row.selisihHariKerja > 0
+                              ? 'text-emerald-800 bg-emerald-50/40'
+                              : row.selisihHariKerja < 0
+                              ? 'text-rose-800 bg-rose-50/50'
+                              : 'text-slate-700 bg-amber-50/40'
+                          }`}
+                        >
+                          {row.selisihHariKerja > 0
+                            ? `+${row.selisihHariKerja} hr`
+                            : `${row.selisihHariKerja} hr`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-slate-100 border-t-2 border-slate-300 font-bold text-slate-900">
+                      <td className="bg-slate-100 py-2 px-1.5 border-r border-slate-200 whitespace-normal break-words align-middle">
+                        TOTAL TIM
+                      </td>
+                      <td className="py-2 px-1 text-center text-slate-900 bg-slate-200/60 border-r border-slate-200 whitespace-normal break-words align-middle">
+                        {(annualReport.totalDaysInSelectedYear || 365) *
+                          (annualReport.rows?.length || 0)}{' '}
+                        hr
+                      </td>
+                      <td
+                        style={{
+                          backgroundColor: CATEGORIES.LB.bg,
+                          color: CATEGORIES.LB.text
+                        }}
+                        className="py-2 px-1 text-center border-r border-slate-200 whitespace-normal break-words align-middle"
+                      >
+                        {annualReport.teamCategoryTotals.LB || 0} hr
+                      </td>
+                      <td className="py-2 px-1 text-center text-emerald-900 bg-emerald-100/70 border-r border-slate-200 whitespace-normal break-words align-middle">
+                        {annualReport.teamTotalWorkDays2027Calc} hr
+                      </td>
+                      {annualReport.otherCats.map((catCode) => {
+                        const tot = annualReport.teamCategoryTotals[catCode] || 0;
+                        return (
+                          <td
+                            key={catCode}
+                            className="py-2 px-1 text-center border-r border-slate-200 whitespace-normal break-words align-middle"
+                          >
+                            {tot} hr
+                          </td>
+                        );
+                      })}
+                      <td className="py-2 px-1 text-center text-indigo-900 bg-indigo-100/70 border-r border-slate-200 whitespace-normal break-words align-middle">
+                        {annualReport.teamTotalWorkDays} hr
+                      </td>
+                      <td className="py-2 px-1 text-center text-amber-950 bg-amber-100/70 whitespace-normal break-words align-middle">
+                        {(annualReport.teamTotalSelisihHariKerja || 0) > 0
+                          ? `+${annualReport.teamTotalSelisihHariKerja} hr`
+                          : `${annualReport.teamTotalSelisihHariKerja || 0} hr`}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </AppErrorBoundary>
+        )}
+
+        {activeTab === 'editor' && isAdmin && (
+          <BulkScheduleEditor
+            teamData={teamData}
+            periodDays={periodDays}
+            activePeriodLabel={activePeriodLabel}
+            activePeriodShort={activePeriodShort}
+            onBulkAssign={handleBulkAssign}
+            onImportCsvSchedule={handleImportCsvSchedule}
+            onAddMember={handleAddMember}
+            onUpdateMember={handleUpdateMember}
+            onDeleteMember={handleDeleteMember}
+            onReset={() => {
+              setTeamData(
+                buildInitialTeamDataForPeriod(selectedPeriod.year, selectedPeriod.month)
+              );
+              showToast(`Data dikembalikan ke jadwal awal ${activePeriodLabel}`);
+            }}
+          />
+        )}
+      </main>
+
+      {editModal && isAdmin && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Edit Jadwal Slot {editModal.slot}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {teamData.find((m) => m.id === editModal.memberId)?.name} —{' '}
+                  {editModal.day} {activePeriodLabel}
+                </p>
+              </div>
+              <button
+                onClick={() => setEditModal(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Deskripsi Aktivitas / Toko
+                </label>
+                <input
+                  type="text"
+                  value={editModal.text}
+                  onChange={(e) =>
+                    setEditModal({ ...editModal, text: e.target.value })
+                  }
+                  placeholder="Contoh: Receiving Store : Azko Sentani"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <span className="block text-[11px] font-medium text-slate-500 mb-1.5">
+                  Template Cepat:
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    'Duty Pagi',
+                    'Duty Siang',
+                    'Duty Chat',
+                    'Libur',
+                    'Off',
+                    'Cuti',
+                    'Opening Store : ',
+                    'Receiving Store : ',
+                    'Relokasi : ',
+                    'Task : '
+                  ].map((tpl) => (
+                    <button
+                      key={tpl}
+                      type="button"
+                      onClick={() => setEditModal({ ...editModal, text: tpl })}
+                      className="px-2 py-1 rounded text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 transition"
+                    >
+                      {tpl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  handleSaveSlot(editModal.memberId, editModal.day, editModal.slot, '');
+                  setEditModal(null);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Kosongkan Slot
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditModal(null)}
+                  className="px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSaveSlot(
+                      editModal.memberId,
+                      editModal.day,
+                      editModal.slot,
+                      editModal.text
+                    );
+                    setEditModal(null);
+                  }}
+                  className="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
+                >
+                  Simpan Perubahan
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AppErrorBoundary>
+      <DashboardApp />
+    </AppErrorBoundary>
+  );
+}
+
+function BulkScheduleEditor({
+  teamData,
+  periodDays,
+  activePeriodLabel,
+  activePeriodShort,
+  onBulkAssign,
+  onImportCsvSchedule,
+  onAddMember,
+  onUpdateMember,
+  onDeleteMember,
+  onReset
+}) {
+  const [memberId, setMemberId] = useState(() => teamData[0]?.id || 1);
+  const [slot, setSlot] = useState(1);
+  const [startDay, setStartDay] = useState(9);
+  const [endDay, setEndDay] = useState(11);
+  const [categoryPrefix, setCategoryPrefix] = useState('Receiving Store : ');
+  const [detailName, setDetailName] = useState('');
+
+  const [csvFileName, setCsvFileName] = useState('');
+  const [csvPreview, setCsvPreview] = useState(null);
+  const [csvError, setCsvError] = useState('');
+
+  const [newMemberName, setNewMemberName] = useState('');
+  const [newMemberRole, setNewMemberRole] = useState('IT Operations');
+  const [editingMemberId, setEditingMemberId] = useState(null);
+  const [editMemberName, setEditMemberName] = useState('');
+  const [editMemberRole, setEditMemberRole] = useState('');
+
+  const safeStartDay = Math.min(startDay, periodDays.length);
+  const safeEndDay = Math.min(endDay, periodDays.length);
+  const selectedMemberExists = teamData.some((m) => m.id === Number(memberId));
+  const activeMemberId = selectedMemberExists ? Number(memberId) : teamData[0]?.id || 1;
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const isStandalone = ['Duty Pagi', 'Duty Siang', 'Duty Chat', 'Libur', 'Off', 'Cuti'].includes(
+      categoryPrefix.trim()
+    );
+    const fullText = isStandalone
+      ? categoryPrefix.trim()
+      : `${categoryPrefix}${detailName}`.trim();
+
+    if (!fullText) return;
+    onBulkAssign({
+      memberId: activeMemberId,
+      slot,
+      startDay: Number(safeStartDay),
+      endDay: Number(safeEndDay),
+      text: fullText
+    });
+    setDetailName('');
+  };
+
+  const handleDownloadCsvTemplate = () => {
+    const headers = [
+      'Nama Anggota',
+      'Slot',
+      ...periodDays.map((d) => `${d.day} ${activePeriodShort}`)
+    ];
+    const sampleMember = teamData[0]?.name || 'Biki';
+    const sampleRow = [
+      `"${sampleMember}"`,
+      '1',
+      ...periodDays.map((d, idx) =>
+        idx === 0 ? '"Receiving Store : Azko Contoh"' : '""'
+      )
+    ];
+    const csvContent = [headers.join(','), sampleRow.join(',')].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute(
+      'download',
+      `Template_Jadwal_${activePeriodShort.replace(/\s+/g, '_')}.csv`
+    );
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCsvFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setCsvFileName(file.name);
+    setCsvError('');
+    setCsvPreview(null);
+
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const text = String(evt.target?.result || '');
+        const rows = parseCsvRows(text);
+        if (rows.length < 2) {
+          setCsvError('File CSV kosong atau tidak memiliki baris data.');
+          return;
+        }
+
+        const header = rows[0].map((h) => h.toLowerCase());
+        const isRangeFormat =
+          header.some((h) => h.includes('mulai') || h.includes('dari') || h.includes('start')) &&
+          header.some(
+            (h) =>
+              h.includes('aktivitas') ||
+              h.includes('tugas') ||
+              h.includes('task') ||
+              h.includes('kegiatan')
+          );
+
+        const matrixUpdates = [];
+        const rangeUpdates = [];
+        let lastKnownMemberName = '';
+
+        if (isRangeFormat) {
+          const nameIdx = header.findIndex((h) => h.includes('nama') || h.includes('anggota'));
+          const slotIdx = header.findIndex((h) => h.includes('slot'));
+          const startIdx = header.findIndex(
+            (h) => h.includes('mulai') || h.includes('dari') || h.includes('start')
+          );
+          const endIdx = header.findIndex(
+            (h) => h.includes('sampai') || h.includes('akhir') || h.includes('end')
+          );
+          const actIdx = header.findIndex(
+            (h) =>
+              h.includes('aktivitas') ||
+              h.includes('tugas') ||
+              h.includes('task') ||
+              h.includes('kegiatan')
+          );
+
+          for (let r = 1; r < rows.length; r++) {
+            const row = rows[r];
+            const memberName = (nameIdx >= 0 ? row[nameIdx] : row[0]) || lastKnownMemberName;
+            if (memberName) lastKnownMemberName = memberName;
+            const slotVal = Number(slotIdx >= 0 ? row[slotIdx] : 1) || 1;
+            const sDay = extractDayNumberFromHeader(row[startIdx], periodDays.length) || 1;
+            const eDay =
+              extractDayNumberFromHeader(
+                endIdx >= 0 ? row[endIdx] : row[startIdx],
+                periodDays.length
+              ) || sDay;
+            const actText = (actIdx >= 0 ? row[actIdx] : '').trim();
+
+            if (memberName && actText) {
+              rangeUpdates.push({
+                memberName,
+                slot: slotVal,
+                startDay: sDay,
+                endDay: eDay,
+                text: actText
+              });
+            }
+          }
+        } else {
+          let nameColIdx = header.findIndex(
+            (h) => h.includes('nama') || h.includes('anggota') || h === 'name'
+          );
+          if (nameColIdx === -1) {
+            nameColIdx = header[0]?.includes('no') ? 1 : 0;
+          }
+          const slotColIdx = header.findIndex((h) => h.includes('slot'));
+
+          const dayColMap = [];
+          rows[0].forEach((hCell, colIdx) => {
+            if (colIdx === nameColIdx || colIdx === slotColIdx) return;
+            const dayNum = extractDayNumberFromHeader(hCell, periodDays.length);
+            if (dayNum) {
+              dayColMap.push({ colIdx, dayNum });
+            }
+          });
+
+          if (dayColMap.length === 0) {
+            setCsvError(
+              'Kolom tanggal tidak terdeteksi. Gunakan format header tanggal seperti "1 Des", "2", atau "1/12/26".'
+            );
+            return;
+          }
+
+          for (let r = 1; r < rows.length; r++) {
+            const row = rows[r];
+            const rawName = (row[nameColIdx] || '').trim();
+            if (rawName) lastKnownMemberName = rawName;
+            const targetName = rawName || lastKnownMemberName;
+            if (!targetName) continue;
+
+            const slotVal =
+              slotColIdx >= 0 && row[slotColIdx] ? Number(row[slotColIdx]) || 1 : 1;
+
+            dayColMap.forEach(({ colIdx, dayNum }) => {
+              const cellText = (row[colIdx] || '').trim();
+              if (cellText) {
+                matrixUpdates.push({
+                  memberName: targetName,
+                  slot: slotVal,
+                  day: dayNum,
+                  text: cellText
+                });
+              }
+            });
+          }
+        }
+
+        const totalItems = matrixUpdates.length + rangeUpdates.length;
+        if (totalItems === 0) {
+          setCsvError('Tidak ditemukan jadwal terisi yang cocok dengan anggota & tanggal bulan ini.');
+          return;
+        }
+
+        setCsvPreview({
+          mode: isRangeFormat ? 'Rentang Tanggal' : 'Matriks Harian',
+          matrixUpdates,
+          rangeUpdates,
+          totalItems
+        });
+      } catch (err) {
+        setCsvError('Gagal membaca file CSV. Pastikan format file valid (.csv).');
+      }
+    };
+
+    reader.readAsText(file);
+  };
+
+  const handleApplyCsvImport = () => {
+    if (!csvPreview || !onImportCsvSchedule) return;
+    onImportCsvSchedule({
+      matrixUpdates: csvPreview.matrixUpdates,
+      rangeUpdates: csvPreview.rangeUpdates
+    });
+    setCsvPreview(null);
+    setCsvFileName('');
+  };
+
+  const handleCreateMember = (e) => {
+    e.preventDefault();
+    if (!newMemberName.trim()) return;
+    onAddMember({ name: newMemberName, role: newMemberRole });
+    setNewMemberName('');
+  };
+
+  const startEditMember = (m) => {
+    setEditingMemberId(m.id);
+    setEditMemberName(m.name);
+    setEditMemberRole(m.role || 'IT Operations');
+  };
+
+  const saveEditMember = (mId) => {
+    if (!editMemberName.trim()) return;
+    onUpdateMember(mId, { name: editMemberName, role: editMemberRole });
+    setEditingMemberId(null);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 className="text-base font-bold text-slate-900">
+                Input / Simulasi Jadwal Rentang Tanggal
+              </h3>
+              <p className="text-xs text-slate-500">
+                Tambahkan jadwal proyek toko atau shift duty untuk beberapa hari sekaligus ({activePeriodLabel})
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onReset}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 border border-slate-200 hover:bg-slate-50"
+            >
+              Reset ke Data Awal
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Pilih Anggota Tim
+                </label>
+                <select
+                  value={activeMemberId}
+                  onChange={(e) => setMemberId(Number(e.target.value))}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                >
+                  {teamData.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.id}. {m.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Nomor Slot Aktivitas (1–5)
+                </label>
+                <select
+                  value={slot}
+                  onChange={(e) => setSlot(Number(e.target.value))}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                >
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <option key={s} value={s}>
+                      Slot {s} {s === 1 ? '(Utama)' : '(Paralel)'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Dari Tanggal ({activePeriodLabel})
+                </label>
+                <select
+                  value={safeStartDay}
+                  onChange={(e) => setStartDay(Number(e.target.value))}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                >
+                  {periodDays.map((d) => (
+                    <option key={d.day} value={d.day}>
+                      {d.day} {activePeriodShort} {d.dayFull.slice(0, 3)} ({d.dayFull})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Sampai Tanggal ({activePeriodLabel})
+                </label>
+                <select
+                  value={safeEndDay}
+                  onChange={(e) => setEndDay(Number(e.target.value))}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                >
+                  {periodDays.map((d) => (
+                    <option key={d.day} value={d.day}>
+                      {d.day} {activePeriodShort} {d.dayFull.slice(0, 3)} ({d.dayFull})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Jenis Aktivitas / Shift
+                </label>
+                <select
+                  value={categoryPrefix}
+                  onChange={(e) => setCategoryPrefix(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                >
+                  <option value="Opening Store : ">Opening Store (OS) — Ungu Tua</option>
+                  <option value="Receiving Store : ">Receiving Store (RS) — Ungu Muda</option>
+                  <option value="Relokasi : ">Relokasi / Rejuvinate (RJ)</option>
+                  <option value="Closing Store : ">Closing Store (CS) — Abu-Abu</option>
+                  <option value="Task : ">Task Khusus (TK) — Hijau</option>
+                  <option value="Duty Pagi">Duty Pagi (DP) — Biru Muda</option>
+                  <option value="Duty Siang">Duty Siang (DS) — Biru Tua</option>
+                  <option value="Duty Chat">Duty Chat (DC) — Kuning</option>
+                  <option value="Libur">Libur - Weekend / Hari Besar (LB)</option>
+                  <option value="Off">Off - Pengganti Weekend / Hari Besar (OF)</option>
+                  <option value="Cuti">Cuti (CT)</option>
+                  <option value="Sakit">Sakit (SK)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Nama Toko / Keterangan Proyek
+                </label>
+                <input
+                  type="text"
+                  value={detailName}
+                  onChange={(e) => setDetailName(e.target.value)}
+                  disabled={[
+                    'Duty Pagi',
+                    'Duty Siang',
+                    'Duty Chat',
+                    'Libur',
+                    'Off',
+                    'Cuti'
+                  ].includes(categoryPrefix)}
+                  placeholder="Misal: Azko Cikarang / Selma Bekasi"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-100 disabled:text-slate-400"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-xs"
+              >
+                <Plus className="w-4 h-4" />
+                Terapkan ke Jadwal {activePeriodLabel}
+              </button>
+            </div>
+          </form>
+
+          <div className="pt-4 mt-4 border-t border-slate-200 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <Upload className="w-4 h-4 text-indigo-600" />
+                  Upload File CSV (Input Jadwal Massal)
+                </h4>
+                <p className="text-xs text-slate-500">
+                  Unggah CSV format matriks tanggal atau kolom (Nama Anggota, Slot, Mulai Tanggal, Sampai Tanggal, Aktivitas)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleDownloadCsvTemplate}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition self-start sm:self-auto"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-600" />
+                Download Template CSV
+              </button>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <label className="flex-1 flex items-center justify-between px-3.5 py-2.5 border border-dashed border-indigo-300 bg-indigo-50/40 hover:bg-indigo-50/80 rounded-lg cursor-pointer transition">
+                <span className="text-xs font-medium text-indigo-900 truncate">
+                  {csvFileName
+                    ? `File dipilih: ${csvFileName}`
+                    : 'Pilih file .csv dari komputer Anda...'}
+                </span>
+                <span className="px-2.5 py-1 rounded bg-indigo-600 text-white text-[11px] font-semibold shrink-0 ml-2">
+                  Pilih CSV
+                </span>
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={handleCsvFileChange}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            {csvError && (
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                {csvError}
+              </div>
+            )}
+
+            {csvPreview && (
+              <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="text-xs text-emerald-950">
+                    Terdeteksi format <strong>{csvPreview.mode}</strong> dengan{' '}
+                    <strong>{csvPreview.totalItems}</strong> jadwal siap diterapkan ke{' '}
+                    <strong>{activePeriodLabel}</strong>.
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCsvPreview(null);
+                        setCsvFileName('');
+                      }}
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleApplyCsvImport}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Import {csvPreview.totalItems} Jadwal
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-indigo-50/70 rounded-xl border border-indigo-200/80 p-5 space-y-3">
+          <div className="flex items-center gap-2 text-indigo-800 font-bold text-sm">
+            <AlertCircle className="w-4 h-4" />
+            <span>Panduan Sinkronisasi & Warna</span>
+          </div>
+          <ul className="text-xs text-indigo-900/80 space-y-2 leading-relaxed list-disc pl-4">
+            <li>
+              <strong>Opening & Receiving Store</strong> memakai gradasi ungu (<em>Opening Store</em> ungu lebih pekat, <em>Receiving Store</em> ungu lebih lembut).
+            </li>
+            <li>
+              <strong>Duty Pagi & Duty Siang</strong> memakai gradasi biru (<em>Duty Siang</em> biru lebih gelap), sedangkan <strong>Duty Chat</strong> berwarna kuning.
+            </li>
+            <li>
+              <strong>Task</strong> berwarna hijau dan <strong>Closing Store</strong> berwarna abu-abu.
+            </li>
+            <li>
+              Kelola daftar anggota tim di panel bawah untuk <strong>menambah</strong>, <strong>mengubah nama/role</strong>, atau <strong>menghapus</strong> anggota.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h3 className="text-base font-bold text-slate-900">
+              Kelola Daftar Anggota Tim ({teamData.length} Orang)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Tambah anggota baru, ubah nama/role, atau hapus anggota dari jadwal tim
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleCreateMember} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input
+            type="text"
+            value={newMemberName}
+            onChange={(e) => setNewMemberName(e.target.value)}
+            placeholder="Nama anggota baru (misal: Rian Pratama)"
+            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <input
+            type="text"
+            value={newMemberRole}
+            onChange={(e) => setNewMemberRole(e.target.value)}
+            placeholder="Role / Divisi (misal: IT Store Deployment)"
+            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <button
+            type="submit"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition"
+          >
+            <Plus className="w-4 h-4" />
+            Tambah Anggota Tim
+          </button>
+        </form>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-slate-50 border-y border-slate-200 text-slate-600">
+                <th className="py-2 px-3 font-semibold w-14">ID</th>
+                <th className="py-2 px-3 font-semibold">Nama Anggota</th>
+                <th className="py-2 px-3 font-semibold">Role / Posisi</th>
+                <th className="py-2 px-3 font-semibold text-right w-40">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {teamData.map((m) => {
+                const isEditing = editingMemberId === m.id;
+                return (
+                  <tr key={m.id} className="hover:bg-slate-50/80">
+                    <td className="py-2 px-3 font-semibold text-slate-500">{m.id}</td>
+                    <td className="py-2 px-3">
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          value={editMemberName}
+                          onChange={(e) => setEditMemberName(e.target.value)}
+                          className="w-full px-2.5 py-1 text-xs border border-indigo-300 rounded-md bg-white"
+                        />
+                      ) : (
+                        <span className="font-semibold text-slate-800">{m.name}</span>
+                      )}
+                    </td>
+                    <td className="py-2 px-3">
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          value={editMemberRole}
+                          onChange={(e) => setEditMemberRole(e.target.value)}
+                          className="w-full px-2.5 py-1 text-xs border border-indigo-300 rounded-md bg-white"
+                        />
+                      ) : (
+                        <span className="text-slate-600">{m.role || 'IT Operations'}</span>
+                      )}
+                    </td>
+                    <td className="py-2 px-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        {isEditing ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => saveEditMember(m.id)}
+                              className="px-2.5 py-1 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700"
+                            >
+                              Simpan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingMemberId(null)}
+                              className="px-2.5 py-1 rounded bg-slate-100 text-slate-600 hover:bg-slate-200"
+                            >
+                              Batal
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => startEditMember(m)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-100 font-medium"
+                              title="Ubah nama atau role"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                              Ubah
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteMember(m.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 font-medium"
+                              title="Hapus anggota"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              Hapus
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
