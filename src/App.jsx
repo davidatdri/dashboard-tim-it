@@ -316,6 +316,32 @@ function getPeriodKey(year, month) {
   return `${year}-${String(month + 1).padStart(2, '0')}`;
 }
 
+function getDefaultPeriod() {
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth();
+
+  const exactMatch = PERIOD_OPTIONS.find(
+    (p) => p.year === currentYear && p.month === currentMonth
+  );
+  if (exactMatch) {
+    return { year: exactMatch.year, month: exactMatch.month };
+  }
+
+  // Bulan berjalan di luar rentang data: pakai periode terdekat (awal atau akhir rentang)
+  const currentValue = currentYear * 12 + currentMonth;
+  let closest = PERIOD_OPTIONS[0];
+  let closestDiff = Infinity;
+  PERIOD_OPTIONS.forEach((p) => {
+    const diff = Math.abs(p.year * 12 + p.month - currentValue);
+    if (diff < closestDiff) {
+      closestDiff = diff;
+      closest = p;
+    }
+  });
+  return { year: closest.year, month: closest.month };
+}
+
 function getPeriodLabel(year, month, short = false) {
   return `${short ? MONTH_SHORT_ID[month] : MONTH_NAMES_ID[month]} ${year}`;
 }
@@ -762,7 +788,7 @@ function DashboardApp() {
 
   const isAdmin = authSession?.role === 'admin';
 
-  const [selectedPeriod, setSelectedPeriod] = useState({ year: 2026, month: 11 });
+  const [selectedPeriod, setSelectedPeriod] = useState(() => getDefaultPeriod());
   const [periodsData, setPeriodsData] = useState(() => buildInitialPeriodsStore());
   const [syncStatus, setSyncStatus] = useState(() =>
     isSupabaseConfigured ? 'Menghubungkan...' : 'Lokal (Tanpa Supabase)'
