@@ -1518,8 +1518,10 @@ function DashboardApp() {
     const payload = {
       periodKey: activePeriodKey,
       periodLabel: activePeriodLabel,
-      // Nama tab tujuan di spreadsheet, mis. "Des 2026" — dibuat otomatis jika belum ada
-      sheetName: `${activePeriodShort} ${selectedPeriod.year}`,
+      // Nama tab tujuan di spreadsheet, mis. "Des 2026" (activePeriodShort sudah
+      // mengandung tahun — JANGAN ditambah lagi, nanti jadi "Des 2026 2026" dan
+      // Apps Script tidak akan menemukan tab yang sudah ada, malah bikin baru).
+      sheetName: activePeriodShort,
       dayHeaders,
       rows
     };

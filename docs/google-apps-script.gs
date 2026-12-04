@@ -127,7 +127,10 @@ function syncPeriodToSheet(payload) {
     for (var r = 0; r < namaCol.length; r++) {
       var namaVal = String(namaCol[r][0] || '').trim();
       var slotVal = String(slotCol[r][0] || '').trim();
-      if (namaVal && /slot\s*1$/i.test(slotVal)) {
+      // Sebagian baris lama menulis label slot sebagai "Slot 1" dan sebagian lain
+      // hanya "1" (tanpa prefix) — keduanya harus dikenali sebagai baris Slot 1
+      // milik anggota tsb, supaya tidak dianggap anggota baru dan menambah baris.
+      if (namaVal && /^(slot\s*)?1$/i.test(slotVal)) {
         existingBlock[namaVal.toLowerCase()] = FIRST_DATA_ROW + r;
       }
     }
