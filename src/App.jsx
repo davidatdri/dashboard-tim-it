@@ -1140,6 +1140,17 @@ function DashboardApp() {
       ? Math.round((totalWorkSlots / teamData.length) * 10) / 10
       : 0;
 
+    // Daftar nama anggota yang ada Cuti/Sakit bulan ini, untuk ditampilkan di
+    // card "Cuti & Sakit Bulan Ini" (bukan cuma angka total tanpa konteks).
+    const cutiSakitDetail = memberStats
+      .filter((m) => (m.catBreakdown.CT || 0) > 0 || (m.catBreakdown.SK || 0) > 0)
+      .map((m) => ({
+        name: m.name,
+        cuti: m.catBreakdown.CT || 0,
+        sakit: m.catBreakdown.SK || 0
+      }))
+      .sort((a, b) => b.cuti + b.sakit - (a.cuti + a.sakit));
+
     return {
       totalWorkSlots,
       totalLiburSlots,
@@ -1150,7 +1161,8 @@ function DashboardApp() {
       memberStats,
       projectsList,
       projectCategoryBreakdown,
-      avgSlotItemsPerMember
+      avgSlotItemsPerMember,
+      cutiSakitDetail
     };
   }, [teamData, periodDays, activePeriodShort]);
 
@@ -2025,6 +2037,36 @@ function DashboardApp() {
               <p className="text-[11px] text-slate-400 mt-1">
                 {analytics.categoryCounts.CT || 0} Cuti · {analytics.categoryCounts.SK || 0} Sakit (di luar Libur/Off)
               </p>
+              {analytics.cutiSakitDetail.length > 0 && (
+                <div
+                  className="mt-2 flex flex-wrap gap-1"
+                  title={analytics.cutiSakitDetail
+                    .map((m) => {
+                      const parts = [];
+                      if (m.cuti) parts.push(`${m.cuti} Cuti`);
+                      if (m.sakit) parts.push(`${m.sakit} Sakit`);
+                      return `${m.name}: ${parts.join(', ')}`;
+                    })
+                    .join('\n')}
+                >
+                  {analytics.cutiSakitDetail.slice(0, 3).map((m) => (
+                    <span
+                      key={m.name}
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[10px] font-medium"
+                    >
+                      {m.name}
+                      <span className="text-rose-400">
+                        ({m.cuti + m.sakit})
+                      </span>
+                    </span>
+                  ))}
+                  {analytics.cutiSakitDetail.length > 3 && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium">
+                      +{analytics.cutiSakitDetail.length - 3} lainnya
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </section>
         )}
