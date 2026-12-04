@@ -183,6 +183,45 @@ function repairDuplicateDateColumns() {
   );
 }
 
+/**
+ * DEBUG: jalankan manual dari editor Apps Script (pilih fungsi
+ * "debugHeaderCells" lalu klik Run), lalu buka View > Logs (atau
+ * View > Executions > klik eksekusi terakhir) untuk melihat hasilnya.
+ * Menunjukkan persis tipe data & hasil format tiap sel header kolom
+ * tanggal pertama di tab "Des 2026" — ini yang menentukan kenapa
+ * pencocokan kolom berhasil/gagal.
+ */
+function debugHeaderCells() {
+  var SHEET_NAME_TO_CHECK = 'Des 2026';
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sheet = findSheetByLooseName(ss, SHEET_NAME_TO_CHECK);
+  if (!sheet) {
+    Logger.log('Sheet "' + SHEET_NAME_TO_CHECK + '" tidak ditemukan.');
+    return;
+  }
+  var tz = ss.getSpreadsheetTimeZone();
+  Logger.log('Spreadsheet timezone: ' + tz);
+
+  var lastCol = sheet.getLastColumn();
+  var checkCols = Math.min(lastCol, 10); // kolom A..J, cukup utk lihat 7 hari pertama
+  var headerValues = sheet.getRange(HEADER_ROW, 1, 1, checkCols).getValues()[0];
+
+  headerValues.forEach(function (v, i) {
+    var isDate = Object.prototype.toString.call(v) === '[object Date]';
+    Logger.log(
+      'Kolom ' + (i + 1) +
+      ' | raw=' + JSON.stringify(v) +
+      ' | typeof=' + typeof v +
+      ' | isDate=' + isDate +
+      ' | headerCellToText=>"' + headerCellToText(v, tz) + '"'
+    );
+  });
+
+  // Contoh dayHeader yang dikirim dashboard untuk tanggal 1 Desember 2026,
+  // supaya bisa dibandingkan langsung dengan hasil headerCellToText di atas.
+  Logger.log('Contoh dayHeader dari dashboard utk 1 Des 2026: "1/12/26"');
+}
+
 function syncPeriodToSheet(payload) {
   if (!payload || !payload.sheetName || !Array.isArray(payload.dayHeaders) || !Array.isArray(payload.rows)) {
     throw new Error('Payload tidak lengkap (sheetName/dayHeaders/rows wajib ada).');
