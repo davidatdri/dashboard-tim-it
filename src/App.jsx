@@ -1534,7 +1534,17 @@ function DashboardApp() {
     ];
     const rows = [headers.join(',')];
 
-    teamData.forEach((member) => {
+    // Ekspor mengikuti filter yang sedang aktif (nama/aktivitas & kategori di search box).
+    // Jika tidak ada filter yang diterapkan, filteredTeam sama dengan seluruh tim.
+    const isFiltered = searchQuery.trim() !== '' || selectedCategory !== 'ALL';
+    const dataToExport = isFiltered ? filteredTeam : teamData;
+
+    if (dataToExport.length === 0) {
+      showToast('Tidak ada anggota tim yang cocok dengan filter untuk diekspor.');
+      return;
+    }
+
+    dataToExport.forEach((member) => {
       for (let s = 1; s <= 5; s++) {
         const row = [
           s === 1 ? member.id : '',
@@ -1553,15 +1563,20 @@ function DashboardApp() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
+    const filterSuffix = isFiltered ? '_Filtered' : '';
     link.setAttribute(
       'download',
-      `Task_Management_Tim_IT_${activePeriodShort.replace(/\s+/g, '_')}_${selectedPeriod.year}.csv`
+      `Task_Management_Tim_IT_${activePeriodShort.replace(/\s+/g, '_')}_${selectedPeriod.year}${filterSuffix}.csv`
     );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    showToast(`File CSV ${activePeriodLabel} berhasil diunduh!`);
+    showToast(
+      isFiltered
+        ? `File CSV ${activePeriodLabel} (${dataToExport.length} anggota sesuai filter) berhasil diunduh!`
+        : `File CSV ${activePeriodLabel} berhasil diunduh!`
+    );
   };
 
   const handleSendToGoogleSheet = async () => {
