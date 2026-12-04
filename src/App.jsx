@@ -382,16 +382,37 @@ function getPeriodLabel(year, month, short = false) {
   return `${short ? MONTH_SHORT_ID[month] : MONTH_NAMES_ID[month]} ${year}`;
 }
 
+// Hari libur nasional resmi (SKB 3 Menteri), di luar Sabtu/Minggu, untuk
+// rentang periode yang didukung dashboard ini (Okt 2026 – Jun 2027).
+// Cuti bersama TIDAK dimasukkan di sini (hanya tanggal merah resmi) — tambahkan
+// sendiri kalau ingin cuti bersama juga otomatis dianggap hari libur tim.
+// Sumber: pengumuman resmi Kemenko PMK/Kemenag/Menaker 2026 & 2027.
+const NATIONAL_HOLIDAYS = {
+  '2026-12': { 25: 'Hari Natal' },
+  '2027-01': { 1: 'Tahun Baru Masehi', 5: "Isra Mi'raj Nabi Muhammad SAW" },
+  '2027-02': { 6: 'Tahun Baru Imlek 2578 Kongzili' },
+  '2027-03': {
+    8: 'Hari Suci Nyepi (Tahun Baru Saka 1949)',
+    10: 'Hari Raya Idul Fitri 1448 H',
+    11: 'Hari Raya Idul Fitri 1448 H',
+    26: 'Wafat Yesus Kristus (Jumat Agung)',
+    28: 'Kebangkitan Yesus Kristus (Paskah)'
+  },
+  '2027-05': {
+    1: 'Hari Buruh Internasional',
+    6: 'Kenaikan Yesus Kristus',
+    17: 'Hari Raya Idul Adha 1448 H',
+    20: 'Hari Raya Waisak 2571 BE'
+  },
+  '2027-06': { 1: 'Hari Lahir Pancasila' }
+};
+
 function buildMonthDays(year, month) {
   const totalDays = new Date(year, month + 1, 0).getDate();
   const firstDayOfWeek = new Date(year, month, 1).getDay();
   const monthShort = MONTH_SHORT_ID[month];
 
-  const holidayMap = {
-    '2026-12': { 25: 'Hari Natal' },
-    '2027-01': { 1: 'Tahun Baru Masehi' }
-  };
-  const periodHolidays = holidayMap[getPeriodKey(year, month)] || {};
+  const periodHolidays = NATIONAL_HOLIDAYS[getPeriodKey(year, month)] || {};
 
   return Array.from({ length: totalDays }, (_, i) => {
     const day = i + 1;
@@ -1095,6 +1116,22 @@ function DashboardApp() {
       })
       .sort((a, b) => a.days[0] - b.days[0]);
 
+    // Breakdown proyek per kategori (Opening/Receiving/Relokasi/Closing/Task),
+    // supaya kartu ringkasan tidak cuma satu angka buta.
+    const projectCategoryBreakdown = { OS: 0, RS: 0, RJ: 0, CS: 0, TK: 0 };
+    projectsList.forEach((p) => {
+      if (projectCategoryBreakdown[p.category] !== undefined) {
+        projectCategoryBreakdown[p.category]++;
+      }
+    });
+
+    // Rata-rata beban kerja tim (Libur/Off/Cuti TIDAK dihitung sebagai beban
+    // kerja, sama seperti totalSlotItems per anggota di atas), dipakai untuk
+    // membandingkan anggota dengan beban tertinggi terhadap rata-rata tim.
+    const avgSlotItemsPerMember = teamData.length
+      ? Math.round((totalWorkSlots / teamData.length) * 10) / 10
+      : 0;
+
     return {
       totalWorkSlots,
       totalLiburSlots,
@@ -1103,9 +1140,44 @@ function DashboardApp() {
       peakMember,
       categoryCounts,
       memberStats,
-      projectsList
+      projectsList,
+      projectCategoryBreakdown,
+      avgSlotItemsPerMember
     };
   }, [teamData, periodDays, activePeriodShort]);
+
+  // Perbandingan Total Man-Days vs periode sebelumnya (kalau datanya ada).
+  // Libur/Off/Cuti dikecualikan, konsisten dengan definisi totalWorkSlots di atas.
+  const previousPeriodComparison = useMemo(() => {
+    const prevDate = new Date(selectedPeriod.year, selectedPeriod.month - 1, 1);
+    const prevKey = getPeriodKey(prevDate.getFullYear(), prevDate.getMonth());
+    const prevList = periodsData[prevKey];
+    if (!prevList || prevList.length === 0) return null;
+
+    const prevDaysCount = buildMonthDays(prevDate.getFullYear(), prevDate.getMonth()).length;
+    let prevWorkSlots = 0;
+    prevList.forEach((member) => {
+      for (let d = 1; d <= prevDaysCount; d++) {
+        for (let s = 1; s <= 5; s++) {
+          const val = member.slots[s]?.[d];
+          if (val && val.trim()) {
+            const cat = detectCategory(val);
+            if (cat !== 'LB' && cat !== 'OF' && cat !== 'CT') prevWorkSlots++;
+          }
+        }
+      }
+    });
+
+    if (prevWorkSlots === 0) return null;
+    const diff = analytics.totalWorkSlots - prevWorkSlots;
+    const pct = Math.round((diff / prevWorkSlots) * 100);
+    return {
+      prevWorkSlots,
+      diff,
+      pct,
+      prevLabel: getPeriodLabel(prevDate.getFullYear(), prevDate.getMonth(), true)
+    };
+  }, [periodsData, selectedPeriod, analytics.totalWorkSlots]);
 
   const annualReport = useMemo(() => {
     const workloadCats = ['OS', 'RS', 'RJ', 'CS', 'TK', 'DP', 'DS', 'DC'];
@@ -1861,9 +1933,21 @@ function DashboardApp() {
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="text-2xl font-bold text-slate-900">{analytics.totalWorkSlots}</span>
                 <span className="text-xs text-slate-500">slot kerja aktif</span>
+                {previousPeriodComparison && previousPeriodComparison.diff !== 0 && (
+                  <span
+                    className={`text-[11px] font-semibold ${
+                      previousPeriodComparison.diff > 0 ? 'text-emerald-600' : 'text-rose-600'
+                    }`}
+                  >
+                    {previousPeriodComparison.diff > 0 ? '▲' : '▼'}{' '}
+                    {Math.abs(previousPeriodComparison.pct)}%
+                  </span>
+                )}
               </div>
               <p className="text-[11px] text-slate-400 mt-1">
-                {analytics.totalLiburSlots} Libur (merah tua) · {analytics.totalOffSlots} Off (merah muda)
+                {previousPeriodComparison
+                  ? `vs ${previousPeriodComparison.prevWorkSlots} slot di ${previousPeriodComparison.prevLabel}`
+                  : `${analytics.totalLiburSlots} Libur (merah tua) · ${analytics.totalOffSlots} Off (merah muda)`}
               </p>
             </div>
 
@@ -1879,7 +1963,9 @@ function DashboardApp() {
                 <span className="text-xs text-slate-500">lokasi / project</span>
               </div>
               <p className="text-[11px] text-slate-400 mt-1 truncate">
-                Azko, Selma, Neka & Phoenix KLO
+                {analytics.projectCategoryBreakdown.OS} Opening · {analytics.projectCategoryBreakdown.RS} Receiving ·{' '}
+                {analytics.projectCategoryBreakdown.RJ} Relokasi · {analytics.projectCategoryBreakdown.CS} Closing
+                {analytics.projectCategoryBreakdown.TK > 0 ? ` · ${analytics.projectCategoryBreakdown.TK} Task` : ''}
               </p>
             </div>
 
@@ -1896,25 +1982,25 @@ function DashboardApp() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
-                {analytics.peakMember?.totalSlotItems || 0} slot tugas (hingga 4 toko paralel)
+                {analytics.peakMember?.totalSlotItems || 0} slot · rata-rata tim {analytics.avgSlotItemsPerMember} slot
               </p>
             </div>
 
             <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Anggota Tim Terjadwal</span>
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                  <Users className="w-4 h-4" />
+                <span className="text-xs font-medium text-slate-500">Cuti & Sakit Bulan Ini</span>
+                <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                  <AlertCircle className="w-4 h-4" />
                 </div>
               </div>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="text-2xl font-bold text-slate-900">
-                  {analytics.activeMembersCount}
+                  {(analytics.categoryCounts.CT || 0) + (analytics.categoryCounts.SK || 0)}
                 </span>
-                <span className="text-xs text-slate-500">/ {teamData.length} anggota</span>
+                <span className="text-xs text-slate-500">hari-orang</span>
               </div>
               <p className="text-[11px] text-slate-400 mt-1">
-                {teamData.length - analytics.activeMembersCount} slot anggota masih kosong
+                {analytics.categoryCounts.CT || 0} Cuti · {analytics.categoryCounts.SK || 0} Sakit (di luar Libur/Off)
               </p>
             </div>
           </section>
