@@ -16,8 +16,13 @@
  *    di tempat dashboard di-deploy (Vercel/Netlify/dll), lalu redeploy dashboard.
  *
  * PERILAKU:
+ * - Semua bulan disinkronkan ke SATU tab yang sama (lihat MASTER_SHEET_NAME di
+ *   bawah, default "Des 2026"), karena spreadsheet ini memakai satu tab
+ *   berjalan untuk seluruh periode (kolom tanggal memanjang dari Des 2026
+ *   seterusnya), bukan satu tab per bulan.
  * - Setiap kali tombol "Kirim ke Google Sheet" ditekan, script ini akan:
- *   a. Mencari/membuat tab sheet sesuai nama periode (mis. "Des 2026").
+ *   a. Membuka tab MASTER_SHEET_NAME (dibuat kalau belum ada — seharusnya
+ *      jarang terjadi selama tab tsb memang sudah ada).
  *   b. Mencari kolom-kolom tanggal yang cocok dengan header periode aktif
  *      (format "D/M/YY", mis. "1/12/26"). Jika sheet baru, header & kolom
  *      tanggal dibuat dari nol. Jika sheet sudah ada (mis. sudah berisi
@@ -32,6 +37,14 @@
  */
 
 var SPREADSHEET_ID = '1GR3Tl3le8ebQ9jMZCe_0jlmzen8ZoOwwUHX44uy-Y6c';
+
+// Spreadsheet ini memakai SATU tab berjalan untuk semua bulan (kolom tanggalnya
+// memanjang terus dari Des 2026 ke bulan-bulan berikutnya), bukan satu tab per
+// bulan. Karena itu nama tab tujuan DIPAKSA ke nilai ini, apa pun bulan yang
+// sedang dipilih di dashboard (payload.sheetName dari dashboard diabaikan).
+// Kosongkan ('') kalau suatu saat kamu memang ingin kembali ke satu-tab-per-bulan
+// (nama tab akan ikut payload.sheetName, mis. "Jan 2027").
+var MASTER_SHEET_NAME = 'Des 2026';
 
 var COL_NO = 1; // kolom A
 var COL_NAMA = 2; // kolom B
@@ -228,17 +241,20 @@ function syncPeriodToSheet(payload) {
   }
 
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  // Nama tab tujuan: pakai MASTER_SHEET_NAME (satu tab untuk semua bulan) kalau
+  // diisi; kalau dikosongkan, baru ikut nama per-periode dari dashboard.
+  var targetSheetName = MASTER_SHEET_NAME || payload.sheetName;
   // Pencarian tab TIDAK persis string-equal: diabaikan beda huruf besar/kecil dan
   // spasi berlebih, supaya "Des 2026", "des  2026", " Des 2026 " dianggap sama —
   // ini mencegah script membuat tab baru hanya karena selisih spasi/kapital kecil.
-  var sheet = findSheetByLooseName(ss, payload.sheetName);
+  var sheet = findSheetByLooseName(ss, targetSheetName);
   var isNewSheet = false;
 
   if (!sheet) {
-    sheet = ss.insertSheet(payload.sheetName);
+    sheet = ss.insertSheet(targetSheetName);
     isNewSheet = true;
     sheet.getRange(TITLE_ROW, COL_NAMA).setValue(
-      'Task Management Tim IT - ' + (payload.periodLabel || payload.sheetName)
+      'Task Management Tim IT - ' + (payload.periodLabel || targetSheetName)
     );
     var newHeader = ['No', 'Anggota Tim', 'Slot'].concat(payload.dayHeaders);
     sheet.getRange(HEADER_ROW, 1, 1, newHeader.length).setValues([newHeader]);
