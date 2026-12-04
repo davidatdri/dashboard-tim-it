@@ -267,6 +267,31 @@ async function upsertSupabasePeriod(periodKey, teamData) {
 }
 
 // ============================================================================
+// KONFIGURASI GOOGLE SHEET WEB APP HELPER (EXPORT DATA VIA GOOGLE APPS SCRIPT)
+// ============================================================================
+const GOOGLE_SHEET_WEBAPP_URL = readViteEnv('VITE_GOOGLE_SHEET_WEBAPP_URL');
+const isGoogleSheetConfigured = Boolean(GOOGLE_SHEET_WEBAPP_URL);
+
+async function sendPayloadToGoogleSheet(payload) {
+  if (!isGoogleSheetConfigured) {
+    throw new Error('VITE_GOOGLE_SHEET_WEBAPP_URL belum diatur');
+  }
+  // Catatan: Content-Type sengaja "text/plain" (bukan application/json) agar
+  // browser tidak mengirim preflight OPTIONS, karena Google Apps Script Web App
+  // tidak selalu menangani preflight CORS dengan baik. Di sisi Apps Script,
+  // body tetap dibaca sebagai JSON lewat e.postData.contents.
+  const res = await fetch(GOOGLE_SHEET_WEBAPP_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return res;
+}
+
+// ============================================================================
 // KALENDER & HELPER PERIODE PER BULAN (DEFAULT: DESEMBER 2026)
 // ============================================================================
 const DAY_NAMES_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
@@ -793,6 +818,7 @@ function DashboardApp() {
   const [syncStatus, setSyncStatus] = useState(() =>
     isSupabaseConfigured ? 'Menghubungkan...' : 'Lokal (Tanpa Supabase)'
   );
+  const [isSendingToSheet, setIsSendingToSheet] = useState(false);
 
   const activePeriodKey = getPeriodKey(selectedPeriod.year, selectedPeriod.month);
   const activePeriodLabel = getPeriodLabel(selectedPeriod.year, selectedPeriod.month);
@@ -869,7 +895,18 @@ function DashboardApp() {
   };
 
   const [selectedCell, setSelectedCell] = useState(null);
-  const [selectedDailyDate, setSelectedDailyDate] = useState(2);
+  const [selectedDailyDate, setSelectedDailyDate] = useState(() => {
+    // Default Laporan Harian: tanggal hari ini jika periode aktif = bulan & tahun berjalan,
+    // jika tidak (mis. sesi dibuka saat periode lain dipilih) jatuh ke tanggal 1.
+    const now = new Date();
+    if (
+      selectedPeriod.year === now.getFullYear() &&
+      selectedPeriod.month === now.getMonth()
+    ) {
+      return now.getDate();
+    }
+    return 1;
+  });
   const [showEmptyMembers, setShowEmptyMembers] = useState(true);
   const [columnWidthMode, setColumnWidthMode] = useState('auto');
   const [expandedMembers, setExpandedMembers] = useState({});
@@ -1444,6 +1481,61 @@ function DashboardApp() {
     showToast(`File CSV ${activePeriodLabel} berhasil diunduh!`);
   };
 
+  const handleSendToGoogleSheet = async () => {
+    if (!isAdmin) {
+      showToast('Role User hanya memiliki akses lihat (View Only).');
+      return;
+    }
+    if (!isGoogleSheetConfigured) {
+      showToast(
+        'Sinkronisasi Google Sheet belum diatur (VITE_GOOGLE_SHEET_WEBAPP_URL kosong).'
+      );
+      return;
+    }
+
+    const totalDaysInMonth = periodDays.length;
+    // Format header tanggal harus sama persis dengan kolom di Google Sheet, mis. "1/12/26"
+    const dayHeaders = periodDays.map(
+      (d) => `${d.day}/${selectedPeriod.month + 1}/${String(selectedPeriod.year).slice(-2)}`
+    );
+
+    const rows = [];
+    teamData.forEach((member) => {
+      for (let s = 1; s <= 5; s++) {
+        const values = [];
+        for (let d = 1; d <= totalDaysInMonth; d++) {
+          values.push(member.slots[s]?.[d] || '');
+        }
+        rows.push({
+          no: s === 1 ? member.id : '',
+          nama: s === 1 ? member.name : '',
+          slot: `Slot ${s}`,
+          values
+        });
+      }
+    });
+
+    const payload = {
+      periodKey: activePeriodKey,
+      periodLabel: activePeriodLabel,
+      // Nama tab tujuan di spreadsheet, mis. "Des 2026" — dibuat otomatis jika belum ada
+      sheetName: `${activePeriodShort} ${selectedPeriod.year}`,
+      dayHeaders,
+      rows
+    };
+
+    try {
+      setIsSendingToSheet(true);
+      await sendPayloadToGoogleSheet(payload);
+      showToast(`Data ${activePeriodLabel} berhasil dikirim ke Google Sheet!`);
+    } catch (err) {
+      console.error('Google Sheet sync error:', err);
+      showToast('Gagal mengirim data ke Google Sheet. Cek koneksi/URL Apps Script.');
+    } finally {
+      setIsSendingToSheet(false);
+    }
+  };
+
   const handleLogout = () => {
     setAuthSession(null);
     setLoginPassword('');
@@ -1646,6 +1738,22 @@ function DashboardApp() {
                 <Download className="w-3.5 h-3.5 text-slate-500" />
                 Export CSV
               </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={handleSendToGoogleSheet}
+                  disabled={isSendingToSheet}
+                  title={
+                    isGoogleSheetConfigured
+                      ? `Kirim data ${activePeriodLabel} ke Google Sheet`
+                      : 'Atur VITE_GOOGLE_SHEET_WEBAPP_URL untuk mengaktifkan fitur ini'
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  {isSendingToSheet ? 'Mengirim...' : 'Kirim ke Google Sheet'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleLogout}
