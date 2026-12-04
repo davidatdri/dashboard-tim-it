@@ -90,6 +90,99 @@ function listSheetNames() {
   });
 }
 
+// Google Sheets otomatis mengubah teks yang "terlihat" seperti tanggal
+// (mis. "1/12/26") menjadi nilai Date asli saat ditulis maupun saat sudah
+// ada di sel. Karena itu header tanggal TIDAK BOLEH dibandingkan sebagai
+// String(value) mentah — harus diformat ulang dengan pola yang sama
+// ("d/M/yy") dulu baik untuk sel ber-tipe Date maupun teks biasa, supaya
+// pencocokan kolom akurat terlepas dari tipe aslinya di spreadsheet.
+function headerCellToText(value, timeZone) {
+  if (Object.prototype.toString.call(value) === '[object Date]') {
+    return Utilities.formatDate(value, timeZone, 'd/M/yy');
+  }
+  return String(value || '').trim();
+}
+
+/**
+ * PERBAIKAN SATU KALI: jalankan manual dari editor Apps Script
+ * (pilih fungsi "repairDuplicateDateColumns" lalu klik Run) jika sinkronisasi
+ * sebelumnya sempat menduplikasi kolom tanggal (karena bug pencocokan header
+ * yang sudah diperbaiki di atas). Fungsi ini akan:
+ *  1. Mencari kolom-kolom di baris header yang bermakna tanggal sama persis
+ *     (setelah diformat ulang ke "d/M/yy"), lalu
+ *  2. Memindahkan nilai yang terisi di kolom duplikat (biasanya yang paling
+ *     kanan = hasil sync terakhir) ke kolom aslinya (paling kiri), dan
+ *  3. Menghapus kolom-kolom duplikat tsb — urutan & isi kolom tanggal lain
+ *     tidak disentuh.
+ * Ganti SHEET_NAME_TO_REPAIR di bawah kalau tab yang bermasalah bukan
+ * "Des 2026".
+ */
+function repairDuplicateDateColumns() {
+  var SHEET_NAME_TO_REPAIR = 'Des 2026';
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sheet = findSheetByLooseName(ss, SHEET_NAME_TO_REPAIR);
+  if (!sheet) {
+    Logger.log('Sheet "' + SHEET_NAME_TO_REPAIR + '" tidak ditemukan.');
+    return;
+  }
+  var tz = ss.getSpreadsheetTimeZone();
+  var lastCol = sheet.getLastColumn();
+  var lastRow = sheet.getLastRow();
+  if (lastCol < FIRST_DAY_COL || lastRow < FIRST_DATA_ROW) {
+    Logger.log('Tidak ada kolom tanggal / baris data untuk diperiksa.');
+    return;
+  }
+
+  var headerValues = sheet.getRange(HEADER_ROW, 1, 1, lastCol).getValues()[0];
+  var firstColByDate = {}; // "d/M/yy" -> kolom pertama (1-indexed)
+  var duplicateCols = []; // kolom-kolom yang akan dihapus, urut menaik
+
+  for (var c = FIRST_DAY_COL; c <= lastCol; c++) {
+    var text = headerCellToText(headerValues[c - 1], tz);
+    if (!text) continue;
+    if (firstColByDate[text] === undefined) {
+      firstColByDate[text] = c;
+    } else {
+      duplicateCols.push({ col: c, targetCol: firstColByDate[text], dateText: text });
+    }
+  }
+
+  if (duplicateCols.length === 0) {
+    Logger.log('Tidak ditemukan kolom tanggal duplikat. Tidak ada yang diubah.');
+    return;
+  }
+
+  // Pindahkan nilai dari kolom duplikat ke kolom asli (hanya yang tidak kosong,
+  // supaya data lama di kolom asli yang belum tersentuh tidak ikut tertimpa kosong).
+  var numDataRows = lastRow - FIRST_DATA_ROW + 1;
+  duplicateCols.forEach(function (dup) {
+    var dupValues = sheet.getRange(FIRST_DATA_ROW, dup.col, numDataRows, 1).getValues();
+    var targetRange = sheet.getRange(FIRST_DATA_ROW, dup.targetCol, numDataRows, 1);
+    var targetValues = targetRange.getValues();
+    var changed = false;
+    for (var r = 0; r < numDataRows; r++) {
+      var v = dupValues[r][0];
+      if (v !== '' && v !== null && v !== undefined) {
+        targetValues[r][0] = v;
+        changed = true;
+      }
+    }
+    if (changed) targetRange.setValues(targetValues);
+  });
+
+  // Hapus kolom duplikat dari yang paling KANAN dulu supaya nomor kolom
+  // kolom-kolom lain yang belum dihapus tidak ikut bergeser.
+  var colsToDelete = duplicateCols.map(function (d) { return d.col; }).sort(function (a, b) { return b - a; });
+  colsToDelete.forEach(function (c) {
+    sheet.deleteColumn(c);
+  });
+
+  Logger.log(
+    'Selesai. ' + duplicateCols.length + ' kolom duplikat dihapus & datanya dipindah ke kolom asli: ' +
+    duplicateCols.map(function (d) { return d.dateText; }).join(', ')
+  );
+}
+
 function syncPeriodToSheet(payload) {
   if (!payload || !payload.sheetName || !Array.isArray(payload.dayHeaders) || !Array.isArray(payload.rows)) {
     throw new Error('Payload tidak lengkap (sheetName/dayHeaders/rows wajib ada).');
@@ -114,12 +207,17 @@ function syncPeriodToSheet(payload) {
 
   // --- Cari/validasi kolom untuk tiap dayHeader, tambahkan kolom baru di akhir
   // header jika belum ada (tanpa menyentuh kolom tanggal periode lain). ---
+  var tz = ss.getSpreadsheetTimeZone();
   var lastCol = Math.max(sheet.getLastColumn(), FIRST_DAY_COL - 1);
   var headerRowValues = lastCol > 0 ? sheet.getRange(HEADER_ROW, 1, 1, lastCol).getValues()[0] : [];
 
   var headerTextToCol = {};
   headerRowValues.forEach(function (val, idx) {
-    var text = String(val || '').trim();
+    // PENTING: sel header tanggal sering kali sudah berupa nilai Date asli
+    // (Sheets otomatis mengonversi teks "1/12/26" jadi Date), jadi harus
+    // diformat ulang ke "d/M/yy" dulu sebelum dibandingkan — bukan String(val)
+    // mentah — supaya kolom yang sudah ada terdeteksi dan tidak dianggap baru.
+    var text = headerCellToText(val, tz);
     if (text) headerTextToCol[text] = idx + 1; // 1-indexed column
   });
 
@@ -136,9 +234,11 @@ function syncPeriodToSheet(payload) {
 
   if (newHeadersToAppend.length > 0) {
     var appendStartCol = lastCol + 1;
-    sheet
-      .getRange(HEADER_ROW, appendStartCol, 1, newHeadersToAppend.length)
-      .setValues([newHeadersToAppend]);
+    var newHeaderRange = sheet.getRange(HEADER_ROW, appendStartCol, 1, newHeadersToAppend.length);
+    // Paksa format Plain Text pada kolom header baru SEBELUM menulis nilainya,
+    // supaya Sheets tidak otomatis mengonversi "1/12/26" dkk. menjadi Date
+    // (yang bisa salah ditafsir sebagai M/D alih-alih D/M tergantung locale).
+    newHeaderRange.setNumberFormat('@').setValues([newHeadersToAppend]);
     var cursor = appendStartCol;
     for (var i = 0; i < dayColIndices.length; i++) {
       if (dayColIndices[i] === null) {
