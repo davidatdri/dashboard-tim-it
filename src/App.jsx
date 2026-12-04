@@ -503,41 +503,49 @@ function extractDayNumberFromHeader(headerCell, maxDays) {
   return null;
 }
 
+// Skema warna kategori: dikelompokkan per "keluarga" makna, satu hue per keluarga,
+// dibedakan lewat gradasi lightness (konsisten, bukan warna acak per kategori).
+// - Operasional Toko (OS→RS→RJ→CS): indigo, makin gelap mengikuti alur kerja toko
+// - Task (TK): hijau (aksen "produktif")
+// - Duty (DP/DS): biru satu keluarga, 2 gradasi — Duty Chat (DC) sengaja tetap kuning
+//   sebagai penanda khusus sesuai permintaan, bukan bagian dari gradasi biru Duty.
+// - Izin Pribadi (CT/SK): pink/rose, 2 gradasi
+// - Hari Libur (LB/OF): merah, 2 gradasi — LB (libur resmi) sedikit lebih tegas dari OF
 const CATEGORIES = {
   OS: {
     code: 'OS',
     label: 'Opening Store',
-    bg: '#DDD6FE',
-    text: '#4C1D95',
-    border: '#A78BFA',
-    dot: '#6D28D9',
+    bg: '#EEF2FF',
+    text: '#3730A3',
+    border: '#C7D2FE',
+    dot: '#6366F1',
     keywords: ['opening store']
   },
   RS: {
     code: 'RS',
     label: 'Receiving Store',
-    bg: '#F3E8FF',
-    text: '#6B21A8',
-    border: '#D8B4FE',
-    dot: '#A855F7',
+    bg: '#E0E7FF',
+    text: '#3730A3',
+    border: '#A5B4FC',
+    dot: '#4F46E5',
     keywords: ['receiving store']
   },
   RJ: {
     code: 'RJ',
     label: 'Relokasi / Rejuvinate',
-    bg: '#FFEDD5',
-    text: '#9A3412',
-    border: '#FDBA74',
-    dot: '#EA580C',
+    bg: '#C7D2FE',
+    text: '#312E81',
+    border: '#818CF8',
+    dot: '#4338CA',
     keywords: ['relokasi', 'rejuvinate', 'rejuvenate']
   },
   CS: {
     code: 'CS',
     label: 'Closing Store',
-    bg: '#F1F5F9',
-    text: '#334155',
-    border: '#CBD5E1',
-    dot: '#64748B',
+    bg: '#A5B4FC',
+    text: '#312E81',
+    border: '#6366F1',
+    dot: '#3730A3',
     keywords: ['closing store']
   },
   TK: {
@@ -552,10 +560,10 @@ const CATEGORIES = {
   DP: {
     code: 'DP',
     label: 'Duty Pagi',
-    bg: '#E0F2FE',
-    text: '#0369A1',
-    border: '#7DD3FC',
-    dot: '#38BDF8',
+    bg: '#DBEAFE',
+    text: '#1E40AF',
+    border: '#93C5FD',
+    dot: '#3B82F6',
     keywords: ['duty pagi']
   },
   DS: {
@@ -564,7 +572,7 @@ const CATEGORIES = {
     bg: '#BFDBFE',
     text: '#1E3A8A',
     border: '#60A5FA',
-    dot: '#1D4ED8',
+    dot: '#2563EB',
     keywords: ['duty siang']
   },
   DC: {
@@ -597,10 +605,10 @@ const CATEGORIES = {
   LB: {
     code: 'LB',
     label: 'Libur (Sabtu/Minggu/Hari Besar)',
-    bg: '#FCA5A5',
+    bg: '#FECACA',
     text: '#7F1D1D',
     border: '#F87171',
-    dot: '#B91C1C',
+    dot: '#DC2626',
     keywords: ['libur']
   },
   OF: {
