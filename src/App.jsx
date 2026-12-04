@@ -288,7 +288,18 @@ async function sendPayloadToGoogleSheet(payload) {
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }
-  return res;
+  // Apps Script Web App selalu balas HTTP 200 walau gagal secara logis
+  // (mis. payload tidak lengkap), jadi error sebenarnya dicek dari body JSON.
+  let body = null;
+  try {
+    body = await res.json();
+  } catch (parseErr) {
+    throw new Error('Respons Apps Script tidak valid (bukan JSON). Pastikan deployment Web App sudah versi terbaru.');
+  }
+  if (!body || body.ok !== true) {
+    throw new Error((body && body.error) || 'Apps Script mengembalikan status gagal.');
+  }
+  return body.result;
 }
 
 // ============================================================================
@@ -1528,11 +1539,13 @@ function DashboardApp() {
 
     try {
       setIsSendingToSheet(true);
-      await sendPayloadToGoogleSheet(payload);
-      showToast(`Data ${activePeriodLabel} berhasil dikirim ke Google Sheet!`);
+      const result = await sendPayloadToGoogleSheet(payload);
+      console.log('Google Sheet sync result:', result);
+      const sheetInfo = result?.sheetName ? ` (tab "${result.sheetName}"${result.isNewSheet ? ' — BARU dibuat' : ''})` : '';
+      showToast(`Data ${activePeriodLabel} berhasil dikirim ke Google Sheet!${sheetInfo}`);
     } catch (err) {
       console.error('Google Sheet sync error:', err);
-      showToast('Gagal mengirim data ke Google Sheet. Cek koneksi/URL Apps Script.');
+      showToast(`Gagal mengirim data ke Google Sheet: ${err.message || err}`);
     } finally {
       setIsSendingToSheet(false);
     }

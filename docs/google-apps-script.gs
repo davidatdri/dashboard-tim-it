@@ -61,13 +61,45 @@ function jsonResponse(obj) {
   );
 }
 
+function normalizeSheetName(name) {
+  return String(name || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+function findSheetByLooseName(ss, name) {
+  var target = normalizeSheetName(name);
+  var sheets = ss.getSheets();
+  for (var i = 0; i < sheets.length; i++) {
+    if (normalizeSheetName(sheets[i].getName()) === target) {
+      return sheets[i];
+    }
+  }
+  return null;
+}
+
+// Fungsi bantu untuk debugging manual dari editor Apps Script: jalankan ini
+// (pilih fungsi "listSheetNames" lalu klik Run) untuk melihat daftar nama tab
+// persis apa adanya di Log (View > Logs / Executions), termasuk kalau ada
+// spasi tak kasat mata di awal/akhir nama.
+function listSheetNames() {
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  ss.getSheets().forEach(function (sh) {
+    Logger.log('[' + sh.getName() + ']');
+  });
+}
+
 function syncPeriodToSheet(payload) {
   if (!payload || !payload.sheetName || !Array.isArray(payload.dayHeaders) || !Array.isArray(payload.rows)) {
     throw new Error('Payload tidak lengkap (sheetName/dayHeaders/rows wajib ada).');
   }
 
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  var sheet = ss.getSheetByName(payload.sheetName);
+  // Pencarian tab TIDAK persis string-equal: diabaikan beda huruf besar/kecil dan
+  // spasi berlebih, supaya "Des 2026", "des  2026", " Des 2026 " dianggap sama —
+  // ini mencegah script membuat tab baru hanya karena selisih spasi/kapital kecil.
+  var sheet = findSheetByLooseName(ss, payload.sheetName);
   var isNewSheet = false;
 
   if (!sheet) {
