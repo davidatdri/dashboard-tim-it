@@ -3554,18 +3554,20 @@ function DashboardApp() {
                       {annualView.rows.map((row) => (
                         <tr key={row.id} className="hover:bg-slate-50/90">
                           <td className="sticky left-0 z-10 bg-white py-1.5 px-1.5 font-semibold text-slate-800 border-r border-slate-200 whitespace-normal break-words align-middle">
-                            <span className="inline-flex items-center gap-1.5">
-                              {row.id}. {row.name}
+                            <div className="flex flex-col gap-0.5">
+                              <span>
+                                {row.id}. {row.name}
+                              </span>
                               {row.isAnomaly && (
                                 <span
                                   title={`Selisih hari kerja ${row.selisihHariKerja > 0 ? '+' : ''}${row.selisihHariKerja} hr, melebihi ambang batas ±${ANNUAL_ANOMALY_THRESHOLD} hr`}
-                                  className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-rose-50 text-rose-600 text-[9px] font-bold shrink-0"
+                                  className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-rose-50 text-rose-600 text-[9px] font-bold w-fit"
                                 >
                                   <AlertCircle className="w-2.5 h-2.5" />
                                   Perlu Perhatian
                                 </span>
                               )}
-                            </span>
+                            </div>
                           </td>
                           <td className="py-1.5 px-1 text-center font-bold text-slate-800 bg-slate-50/70 border-r border-slate-200 whitespace-normal break-words align-middle tabular-nums">
                             {annualReport.totalDaysInSelectedYear} hr
