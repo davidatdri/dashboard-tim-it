@@ -874,6 +874,7 @@ function DashboardApp() {
   const [syncStatus, setSyncStatus] = useState(() =>
     isSupabaseConfigured ? 'Menghubungkan...' : 'Lokal (Tanpa Supabase)'
   );
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [isSendingToSheet, setIsSendingToSheet] = useState(false);
 
   const activePeriodKey = getPeriodKey(selectedPeriod.year, selectedPeriod.month);
@@ -904,35 +905,47 @@ function DashboardApp() {
     }
   };
 
+  // Ambil data terbaru dari Supabase. Dipakai saat halaman pertama dibuka,
+  // dan dipanggil ulang tiap 60 menit (lihat useEffect auto-refresh di bawah)
+  // supaya perubahan dari client/admin lain ikut muncul tanpa perlu reload
+  // halaman (dan tanpa risiko logout, karena tidak menyentuh authSession).
+  const reloadPeriodsFromSupabase = async ({ silent = false } = {}) => {
+    if (!isSupabaseConfigured) return;
+    try {
+      if (!silent) setSyncStatus('Menghubungkan...');
+      const rows = await fetchSupabasePeriods();
+      if (Array.isArray(rows) && rows.length > 0) {
+        setPeriodsData((prev) => {
+          const merged = { ...prev };
+          rows.forEach((row) => {
+            if (row.period_key && Array.isArray(row.team_data)) {
+              merged[row.period_key] = row.team_data;
+            }
+          });
+          return merged;
+        });
+      }
+      setSyncStatus('Tersimpan di Supabase');
+      setLastSyncedAt(new Date());
+    } catch (err) {
+      setSyncStatus('Gagal Memuat');
+      console.error('Supabase load error:', err);
+    }
+  };
+
+  useEffect(() => {
+    reloadPeriodsFromSupabase();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (!isSupabaseConfigured) return;
-    let active = true;
-
-    (async () => {
-      try {
-        const rows = await fetchSupabasePeriods();
-        if (!active) return;
-        if (Array.isArray(rows) && rows.length > 0) {
-          setPeriodsData((prev) => {
-            const merged = { ...prev };
-            rows.forEach((row) => {
-              if (row.period_key && Array.isArray(row.team_data)) {
-                merged[row.period_key] = row.team_data;
-              }
-            });
-            return merged;
-          });
-        }
-        setSyncStatus('Tersimpan di Supabase');
-      } catch (err) {
-        if (active) setSyncStatus('Gagal Memuat');
-        console.error('Supabase load error:', err);
-      }
-    })();
-
-    return () => {
-      active = false;
-    };
+    const AUTO_REFRESH_INTERVAL_MS = 60 * 60 * 1000; // 60 menit
+    const intervalId = setInterval(() => {
+      reloadPeriodsFromSupabase({ silent: true });
+    }, AUTO_REFRESH_INTERVAL_MS);
+    return () => clearInterval(intervalId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const setTeamData = (updater) => {
@@ -2177,8 +2190,20 @@ function DashboardApp() {
               >
                 Role: {authSession.label}
               </span>
-              <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50/80 text-indigo-800 border border-indigo-200">
+              <span
+                className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50/80 text-indigo-800 border border-indigo-200"
+                title={
+                  lastSyncedAt
+                    ? `Data otomatis diperbarui tiap 60 menit · terakhir: ${lastSyncedAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`
+                    : undefined
+                }
+              >
                 DB: {syncStatus}
+                {lastSyncedAt && (
+                  <span className="ml-1 text-indigo-500 font-normal">
+                    ({lastSyncedAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })})
+                  </span>
+                )}
               </span>
               {isAdmin && (
                 <button
