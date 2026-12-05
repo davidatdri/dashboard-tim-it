@@ -994,6 +994,7 @@ function DashboardApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [projectCategoryFilter, setProjectCategoryFilter] = useState('ALL');
+  const [projectPicFilter, setProjectPicFilter] = useState('ALL');
   const [showAllCutiSakit, setShowAllCutiSakit] = useState(false);
 
   const showToast = (msg) => {
@@ -2776,32 +2777,49 @@ function DashboardApp() {
                   <h3 className="text-sm font-bold text-slate-900">
                     Proyek Toko & Task Aktif ({analytics.projectsList.length})
                   </h3>
-                  <select
-                    value={projectCategoryFilter}
-                    onChange={(e) => setProjectCategoryFilter(e.target.value)}
-                    className="px-2 py-1 text-[11px] font-medium border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    <option value="ALL">Semua Kategori</option>
-                    {['OS', 'RS', 'RJ', 'CS', 'TK'].map((code) => (
-                      <option key={code} value={code}>
-                        {CATEGORIES[code].label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <select
+                      value={projectPicFilter}
+                      onChange={(e) => setProjectPicFilter(e.target.value)}
+                      className="px-2 py-1 text-[11px] font-medium border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      <option value="ALL">Semua Anggota</option>
+                      {Array.from(
+                        new Set(analytics.projectsList.flatMap((p) => p.pics))
+                      )
+                        .sort((a, b) => a.localeCompare(b))
+                        .map((pic) => (
+                          <option key={pic} value={pic}>
+                            {pic}
+                          </option>
+                        ))}
+                    </select>
+                    <select
+                      value={projectCategoryFilter}
+                      onChange={(e) => setProjectCategoryFilter(e.target.value)}
+                      className="px-2 py-1 text-[11px] font-medium border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      <option value="ALL">Semua Kategori</option>
+                      {['OS', 'RS', 'RJ', 'CS', 'TK'].map((code) => (
+                        <option key={code} value={code}>
+                          {CATEGORIES[code].label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 {(() => {
-                  const filteredProjects =
-                    projectCategoryFilter === 'ALL'
-                      ? analytics.projectsList
-                      : analytics.projectsList.filter(
-                          (p) => p.category === projectCategoryFilter
-                        );
+                  const filteredProjects = analytics.projectsList.filter(
+                    (p) =>
+                      (projectCategoryFilter === 'ALL' || p.category === projectCategoryFilter) &&
+                      (projectPicFilter === 'ALL' || p.pics.includes(projectPicFilter))
+                  );
                   if (filteredProjects.length === 0) {
                     return (
                       <p className="text-xs text-slate-400 italic pt-3">
                         {analytics.projectsList.length === 0
                           ? 'Belum ada proyek toko tercatat pada periode ini.'
-                          : 'Tidak ada proyek yang cocok dengan filter kategori ini.'}
+                          : 'Tidak ada proyek yang cocok dengan filter ini.'}
                       </p>
                     );
                   }
@@ -2853,6 +2871,45 @@ function DashboardApp() {
 
               <div className="space-y-4 flex flex-col">
                 <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                  <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
+                    Rekap Slot per Kategori (Tanpa Libur)
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {Object.values(CATEGORIES)
+                      .filter((c) => c.code !== 'LB')
+                      .map((cat) => {
+                        const count = analytics.categoryCounts[cat.code] || 0;
+                        const totalNonLibur = Object.values(CATEGORIES)
+                          .filter((c) => c.code !== 'LB')
+                          .reduce((sum, c) => sum + (analytics.categoryCounts[c.code] || 0), 0);
+                        const pct = totalNonLibur > 0 ? Math.round((count / totalNonLibur) * 100) : 0;
+                        return (
+                          <div
+                            key={cat.code}
+                            style={{
+                              backgroundColor: cat.bg,
+                              color: cat.text,
+                              borderColor: cat.border
+                            }}
+                            className="p-2.5 rounded-lg border flex items-center justify-between"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-[11px] font-bold">{cat.code}</div>
+                              <div className="text-[10px] truncate opacity-85">
+                                {cat.label}
+                              </div>
+                            </div>
+                            <div className="text-right ml-2 shrink-0">
+                              <div className="text-sm font-extrabold">{count}</div>
+                              <div className="text-[9px] opacity-70 font-medium">{pct}%</div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
                   <div className="border-b border-slate-100 pb-2.5">
                     <h2 className="text-base font-bold text-slate-900">
                       Beban Kerja per Anggota — {activePeriodLabel}
@@ -2895,14 +2952,14 @@ function DashboardApp() {
                                   </span>
                                 )}
                                 {isOverload && (
-                                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 text-[10px] font-semibold align-middle">
+                                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-500 text-[10px] font-semibold align-middle">
                                     Overload
                                   </span>
                                 )}
                               </span>
                               <span
                                 className={`font-bold ${
-                                  isOverload ? 'text-rose-700' : 'text-indigo-700'
+                                  isOverload ? 'text-rose-500' : 'text-indigo-500'
                                 }`}
                               >
                                 {st.totalSlotItems} slot · {st.workDays} hr kerja
@@ -2915,8 +2972,8 @@ function DashboardApp() {
                                   isIdle
                                     ? 'bg-slate-300'
                                     : isOverload
-                                    ? 'bg-rose-500'
-                                    : 'bg-indigo-600'
+                                    ? 'bg-rose-300'
+                                    : 'bg-indigo-300'
                                 }`}
                               />
                               <div
@@ -2924,45 +2981,6 @@ function DashboardApp() {
                                 title={`Rata-rata tim: ${analytics.avgSlotItemsPerMember} slot`}
                                 className="absolute top-0 bottom-0 w-px bg-slate-500/70 border-l border-dashed border-slate-500/70"
                               />
-                            </div>
-                          </div>
-                        );
-                      })}
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
-                  <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
-                    Rekap Slot per Kategori (Tanpa Libur)
-                  </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {Object.values(CATEGORIES)
-                      .filter((c) => c.code !== 'LB')
-                      .map((cat) => {
-                        const count = analytics.categoryCounts[cat.code] || 0;
-                        const totalNonLibur = Object.values(CATEGORIES)
-                          .filter((c) => c.code !== 'LB')
-                          .reduce((sum, c) => sum + (analytics.categoryCounts[c.code] || 0), 0);
-                        const pct = totalNonLibur > 0 ? Math.round((count / totalNonLibur) * 100) : 0;
-                        return (
-                          <div
-                            key={cat.code}
-                            style={{
-                              backgroundColor: cat.bg,
-                              color: cat.text,
-                              borderColor: cat.border
-                            }}
-                            className="p-2.5 rounded-lg border flex items-center justify-between"
-                          >
-                            <div className="min-w-0">
-                              <div className="text-[11px] font-bold">{cat.code}</div>
-                              <div className="text-[10px] truncate opacity-85">
-                                {cat.label}
-                              </div>
-                            </div>
-                            <div className="text-right ml-2 shrink-0">
-                              <div className="text-sm font-extrabold">{count}</div>
-                              <div className="text-[9px] opacity-70 font-medium">{pct}%</div>
                             </div>
                           </div>
                         );
