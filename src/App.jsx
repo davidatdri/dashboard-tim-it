@@ -2052,7 +2052,14 @@ function DashboardApp() {
                 <span className="text-xs text-slate-500">hari-orang</span>
               </div>
               <p className="text-[11px] text-slate-400 mt-1">
-                {analytics.categoryCounts.CT || 0} Cuti · {analytics.categoryCounts.SK || 0} Sakit (di luar Libur/Off)
+                <span className="text-emerald-600 font-semibold">
+                  {analytics.categoryCounts.CT || 0} Cuti
+                </span>{' '}
+                ·{' '}
+                <span className="text-rose-600 font-semibold">
+                  {analytics.categoryCounts.SK || 0} Sakit
+                </span>{' '}
+                (di luar Libur/Off)
               </p>
               {analytics.cutiSakitDetail.length > 0 && (
                 <div
