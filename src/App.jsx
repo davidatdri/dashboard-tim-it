@@ -196,6 +196,13 @@ const Upload = (p) => (
   </IconSvg>
 );
 
+const Copy = (p) => (
+  <IconSvg {...p}>
+    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+  </IconSvg>
+);
+
 // ============================================================================
 // KONFIGURASI SUPABASE REST HELPER (TANPA DEPENDENSI BUNDLER EKSTERNAL)
 // ============================================================================
@@ -875,6 +882,97 @@ function DashboardApp() {
     }
     return buildInitialTeamDataForPeriod(selectedPeriod.year, selectedPeriod.month);
   }, [periodsData, activePeriodKey, selectedPeriod.year, selectedPeriod.month]);
+
+  // Grup status untuk Laporan Harian: anggota yang aktif bekerja ditampilkan
+  // duluan, baru diikuti Libur/Off/Cuti/Sakit, supaya yang perlu diperhatikan
+  // (siapa yang tidak masuk) gampang dilihat di bagian bawah daftar.
+  const DAILY_STATUS_GROUP_ORDER = { WORK: 0, LB: 1, OF: 2, CT: 3, SK: 4, NONE: 5 };
+  const DAILY_STATUS_GROUP_LABEL = {
+    WORK: 'Bekerja',
+    LB: 'Libur',
+    OF: 'Off',
+    CT: 'Cuti',
+    SK: 'Sakit',
+    NONE: 'Tidak Ada Data'
+  };
+
+  const dailyReport = useMemo(() => {
+    const dayNum = Math.min(
+      Math.max(Number(selectedDailyDate) || 1, 1),
+      periodDays.length
+    );
+
+    const rows = teamData.map((member) => {
+      const entries = [];
+      for (let s = 1; s <= 5; s++) {
+        const val = (member.slots[s]?.[dayNum] || '').trim();
+        if (val) {
+          const cat = detectCategory(val);
+          entries.push({ slot: s, text: val, cat, meta: CATEGORIES[cat] || CATEGORIES.TK });
+        }
+      }
+      const hasActivity = entries.length > 0;
+      const primaryCat = hasActivity ? entries[0].cat : null;
+      const group = !hasActivity
+        ? 'NONE'
+        : ['LB', 'OF', 'CT', 'SK'].includes(primaryCat)
+        ? primaryCat
+        : 'WORK';
+      return { member, entries, hasActivity, group };
+    });
+
+    const sortedRows = [...rows].sort((a, b) => {
+      const groupDiff = DAILY_STATUS_GROUP_ORDER[a.group] - DAILY_STATUS_GROUP_ORDER[b.group];
+      if (groupDiff !== 0) return groupDiff;
+      return a.member.name.localeCompare(b.member.name);
+    });
+
+    const counts = { WORK: 0, LB: 0, OF: 0, CT: 0, SK: 0, NONE: 0 };
+    rows.forEach((r) => {
+      counts[r.group]++;
+    });
+
+    const dayMeta = periodDays[dayNum - 1];
+    const now = new Date();
+    const isToday =
+      now.getFullYear() === selectedPeriod.year &&
+      now.getMonth() === selectedPeriod.month &&
+      now.getDate() === dayNum;
+
+    return { rows: sortedRows, counts, dayMeta, isToday, dayNum };
+  }, [teamData, selectedDailyDate, periodDays, selectedPeriod]);
+
+  const handleCopyDailyReport = async () => {
+    const lines = [];
+    lines.push(
+      `Laporan Harian — ${selectedDailyDate} ${activePeriodLabel}${
+        dailyReport.dayMeta ? ` (${dailyReport.dayMeta.dayFull})` : ''
+      }`
+    );
+    lines.push(
+      `Bekerja: ${dailyReport.counts.WORK} · Libur: ${dailyReport.counts.LB} · Off: ${dailyReport.counts.OF} · Cuti: ${dailyReport.counts.CT} · Sakit: ${dailyReport.counts.SK}`
+    );
+    lines.push('');
+    let currentGroup = null;
+    dailyReport.rows.forEach((r) => {
+      if (r.group !== currentGroup) {
+        currentGroup = r.group;
+        lines.push(`${DAILY_STATUS_GROUP_LABEL[r.group]}:`);
+      }
+      const detail = r.hasActivity
+        ? r.entries.map((e) => e.text).join(', ')
+        : 'Tidak ada aktivitas';
+      lines.push(`- ${r.member.name}: ${detail}`);
+    });
+    const text = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Laporan harian berhasil disalin ke clipboard!');
+    } catch (err) {
+      console.error('Clipboard error:', err);
+      showToast('Gagal menyalin otomatis. Browser mungkin tidak mengizinkan akses clipboard.');
+    }
+  };
 
   const persistPeriodToSupabase = async (periodKey, listData) => {
     if (!isSupabaseConfigured || !periodKey || !Array.isArray(listData)) return;
@@ -2655,14 +2753,29 @@ function DashboardApp() {
           <div className="space-y-4">
             <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   Laporan Harian — {selectedDailyDate} {activePeriodLabel}
+                  {dailyReport.isToday && (
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                      Hari Ini
+                    </span>
+                  )}
                 </h2>
                 <p className="text-xs text-slate-500">
                   Ringkasan aktivitas harian seluruh anggota tim pada tanggal terpilih
+                  {dailyReport.dayMeta ? ` · ${dailyReport.dayMeta.dayFull}` : ''}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyDailyReport}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-slate-300 text-slate-700 hover:bg-slate-50 transition"
+                  title="Salin laporan hari ini sebagai teks (siap tempel ke WhatsApp/email)"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  Salin sebagai Teks
+                </button>
                 <button
                   type="button"
                   onClick={() =>
@@ -2697,6 +2810,27 @@ function DashboardApp() {
               </div>
             </div>
 
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {[
+                { key: 'WORK', label: 'Bekerja', bg: '#EEF2FF', text: '#3730A3' },
+                { key: 'LB', label: 'Libur', bg: CATEGORIES.LB.bg, text: CATEGORIES.LB.text },
+                { key: 'OF', label: 'Off', bg: CATEGORIES.OF.bg, text: CATEGORIES.OF.text },
+                { key: 'CT', label: 'Cuti', bg: CATEGORIES.CT.bg, text: CATEGORIES.CT.text },
+                { key: 'SK', label: 'Sakit', bg: CATEGORIES.SK.bg, text: CATEGORIES.SK.text }
+              ].map((item) => (
+                <div
+                  key={item.key}
+                  style={{ backgroundColor: item.bg, color: item.text }}
+                  className="rounded-lg px-3 py-2.5 flex items-center justify-between border border-black/5"
+                >
+                  <span className="text-xs font-semibold">{item.label}</span>
+                  <span className="text-lg font-extrabold">
+                    {dailyReport.counts[item.key]}
+                  </span>
+                </div>
+              ))}
+            </div>
+
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs sm:text-sm">
@@ -2711,57 +2845,46 @@ function DashboardApp() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
-                    {teamData.map((member) => {
-                      const dayNum = Math.min(
-                        Math.max(Number(selectedDailyDate) || 1, 1),
-                        periodDays.length
-                      );
-                      const dayEntries = [];
-                      for (let s = 1; s <= 5; s++) {
-                        const val = (member.slots[s]?.[dayNum] || '').trim();
-                        if (val) {
-                          dayEntries.push({
-                            slot: s,
-                            text: val,
-                            cat: detectCategory(val)
-                          });
-                        }
-                      }
-
-                      const hasActivity = dayEntries.length > 0;
-                      const primaryCat = hasActivity
-                        ? CATEGORIES[dayEntries[0].cat] || CATEGORIES.TK
-                        : null;
-                      const combinedText = dayEntries.map((e) => e.text).join(' + ');
-
-                      return (
-                        <tr
-                          key={member.id}
-                          className="transition-colors hover:brightness-[0.99]"
-                        >
-                          <td className="py-2 px-3.5 font-bold text-slate-900 bg-white border-r border-slate-200 align-middle">
-                            {member.name}
-                          </td>
-                          <td
-                            style={
-                              primaryCat
-                                ? {
-                                    backgroundColor: primaryCat.bg,
-                                    color: primaryCat.text
-                                  }
-                                : { backgroundColor: '#FFFFFF', color: '#94A3B8' }
-                            }
-                            className={`py-2 px-3.5 align-middle ${
-                              hasActivity
-                                ? 'font-medium whitespace-normal break-words'
-                                : 'italic text-slate-400'
-                            }`}
-                          >
-                            {hasActivity ? combinedText : 'Tidak ada aktivitas'}
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {dailyReport.rows.map((r) => (
+                      <tr
+                        key={r.member.id}
+                        className="transition-colors hover:brightness-[0.99]"
+                      >
+                        <td className="py-2 px-3.5 font-bold text-slate-900 bg-white border-r border-slate-200 align-middle">
+                          {r.member.name}
+                        </td>
+                        <td className="py-2 px-3.5 align-middle bg-white">
+                          {r.hasActivity ? (
+                            <div className="flex flex-col gap-1">
+                              {r.entries.map((e) => (
+                                <div
+                                  key={e.slot}
+                                  className="inline-flex items-center gap-2 w-fit"
+                                >
+                                  <span
+                                    style={{
+                                      backgroundColor: e.meta.bg,
+                                      color: e.meta.text,
+                                      borderColor: e.meta.border
+                                    }}
+                                    className="px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0"
+                                  >
+                                    {e.meta.code}
+                                  </span>
+                                  <span className="font-medium text-slate-800">
+                                    {e.text}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="italic text-slate-400">
+                              Tidak ada aktivitas
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
