@@ -883,6 +883,78 @@ function DashboardApp() {
     return buildInitialTeamDataForPeriod(selectedPeriod.year, selectedPeriod.month);
   }, [periodsData, activePeriodKey, selectedPeriod.year, selectedPeriod.month]);
 
+  const persistPeriodToSupabase = async (periodKey, listData) => {
+    if (!isSupabaseConfigured || !periodKey || !Array.isArray(listData)) return;
+    try {
+      setSyncStatus('Menyimpan...');
+      await upsertSupabasePeriod(periodKey, listData);
+      setSyncStatus('Tersimpan di Supabase');
+    } catch (err) {
+      setSyncStatus('Gagal Sync');
+      console.error('Supabase sync error:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let active = true;
+
+    (async () => {
+      try {
+        const rows = await fetchSupabasePeriods();
+        if (!active) return;
+        if (Array.isArray(rows) && rows.length > 0) {
+          setPeriodsData((prev) => {
+            const merged = { ...prev };
+            rows.forEach((row) => {
+              if (row.period_key && Array.isArray(row.team_data)) {
+                merged[row.period_key] = row.team_data;
+              }
+            });
+            return merged;
+          });
+        }
+        setSyncStatus('Tersimpan di Supabase');
+      } catch (err) {
+        if (active) setSyncStatus('Gagal Memuat');
+        console.error('Supabase load error:', err);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const setTeamData = (updater) => {
+    setPeriodsData((prev) => {
+      const currentList =
+        prev[activePeriodKey] ||
+        buildInitialTeamDataForPeriod(selectedPeriod.year, selectedPeriod.month);
+      const nextList =
+        typeof updater === 'function' ? updater(currentList) : updater;
+      persistPeriodToSupabase(activePeriodKey, nextList);
+      return {
+        ...prev,
+        [activePeriodKey]: nextList
+      };
+    });
+  };
+
+  const [selectedCell, setSelectedCell] = useState(null);
+  const [selectedDailyDate, setSelectedDailyDate] = useState(() => {
+    // Default Laporan Harian: tanggal hari ini jika periode aktif = bulan & tahun berjalan,
+    // jika tidak (mis. sesi dibuka saat periode lain dipilih) jatuh ke tanggal 1.
+    const now = new Date();
+    if (
+      selectedPeriod.year === now.getFullYear() &&
+      selectedPeriod.month === now.getMonth()
+    ) {
+      return now.getDate();
+    }
+    return 1;
+  });
+
   // Grup status untuk Laporan Harian: anggota yang aktif bekerja ditampilkan
   // duluan, baru diikuti Libur/Off/Cuti/Sakit, supaya yang perlu diperhatikan
   // (siapa yang tidak masuk) gampang dilihat di bagian bawah daftar.
@@ -974,77 +1046,6 @@ function DashboardApp() {
     }
   };
 
-  const persistPeriodToSupabase = async (periodKey, listData) => {
-    if (!isSupabaseConfigured || !periodKey || !Array.isArray(listData)) return;
-    try {
-      setSyncStatus('Menyimpan...');
-      await upsertSupabasePeriod(periodKey, listData);
-      setSyncStatus('Tersimpan di Supabase');
-    } catch (err) {
-      setSyncStatus('Gagal Sync');
-      console.error('Supabase sync error:', err);
-    }
-  };
-
-  useEffect(() => {
-    if (!isSupabaseConfigured) return;
-    let active = true;
-
-    (async () => {
-      try {
-        const rows = await fetchSupabasePeriods();
-        if (!active) return;
-        if (Array.isArray(rows) && rows.length > 0) {
-          setPeriodsData((prev) => {
-            const merged = { ...prev };
-            rows.forEach((row) => {
-              if (row.period_key && Array.isArray(row.team_data)) {
-                merged[row.period_key] = row.team_data;
-              }
-            });
-            return merged;
-          });
-        }
-        setSyncStatus('Tersimpan di Supabase');
-      } catch (err) {
-        if (active) setSyncStatus('Gagal Memuat');
-        console.error('Supabase load error:', err);
-      }
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const setTeamData = (updater) => {
-    setPeriodsData((prev) => {
-      const currentList =
-        prev[activePeriodKey] ||
-        buildInitialTeamDataForPeriod(selectedPeriod.year, selectedPeriod.month);
-      const nextList =
-        typeof updater === 'function' ? updater(currentList) : updater;
-      persistPeriodToSupabase(activePeriodKey, nextList);
-      return {
-        ...prev,
-        [activePeriodKey]: nextList
-      };
-    });
-  };
-
-  const [selectedCell, setSelectedCell] = useState(null);
-  const [selectedDailyDate, setSelectedDailyDate] = useState(() => {
-    // Default Laporan Harian: tanggal hari ini jika periode aktif = bulan & tahun berjalan,
-    // jika tidak (mis. sesi dibuka saat periode lain dipilih) jatuh ke tanggal 1.
-    const now = new Date();
-    if (
-      selectedPeriod.year === now.getFullYear() &&
-      selectedPeriod.month === now.getMonth()
-    ) {
-      return now.getDate();
-    }
-    return 1;
-  });
   const [showEmptyMembers, setShowEmptyMembers] = useState(true);
   const [columnWidthMode, setColumnWidthMode] = useState('auto');
   const [expandedMembers, setExpandedMembers] = useState({});
