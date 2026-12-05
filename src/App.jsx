@@ -155,6 +155,15 @@ const ChevronUp = (p) => (
   </IconSvg>
 );
 
+const ArrowUpDown = (p) => (
+  <IconSvg {...p}>
+    <path d="m21 16-4 4-4-4" />
+    <path d="M17 20V4" />
+    <path d="m3 8 4-4 4 4" />
+    <path d="M7 4v16" />
+  </IconSvg>
+);
+
 const AlertCircle = (p) => (
   <IconSvg {...p}>
     <circle cx="12" cy="12" r="10" />
@@ -999,6 +1008,10 @@ function DashboardApp() {
 
   const [activeTab, setActiveTab] = useState('matrix');
   const [selectedAnnualYear, setSelectedAnnualYear] = useState(2026);
+  const [annualSearchQuery, setAnnualSearchQuery] = useState('');
+  const [annualSortColumn, setAnnualSortColumn] = useState(null);
+  const [annualSortDirection, setAnnualSortDirection] = useState('asc');
+  const [annualHideZeroCols, setAnnualHideZeroCols] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [projectCategoryFilter, setProjectCategoryFilter] = useState('ALL');
@@ -1491,6 +1504,67 @@ function DashboardApp() {
     };
   }, [periodsData, selectedAnnualYear]);
 
+  const ANNUAL_ANOMALY_THRESHOLD = 15;
+
+  const annualView = useMemo(() => {
+    const { rows, otherCats, teamCategoryTotals } = annualReport;
+
+    const visibleOtherCats = annualHideZeroCols
+      ? otherCats.filter((catCode) => (teamCategoryTotals[catCode] || 0) > 0)
+      : otherCats;
+
+    const q = annualSearchQuery.trim().toLowerCase();
+    const filteredRows = q
+      ? rows.filter((r) => r.name.toLowerCase().includes(q))
+      : rows;
+
+    const sortedRows = [...filteredRows].sort((a, b) => {
+      let diff = 0;
+      if (!annualSortColumn || annualSortColumn === 'name') {
+        diff = a.name.localeCompare(b.name);
+      } else if (annualSortColumn === 'totalWorkDays') {
+        diff = a.totalWorkDays - b.totalWorkDays;
+      } else if (annualSortColumn === 'workDaysYearMinusHoliday') {
+        diff = a.workDaysYearMinusHoliday - b.workDaysYearMinusHoliday;
+      } else if (annualSortColumn === 'selisihHariKerja') {
+        diff = a.selisihHariKerja - b.selisihHariKerja;
+      } else if (annualSortColumn === 'LB') {
+        diff = (a.categoryDays.LB || 0) - (b.categoryDays.LB || 0);
+      } else {
+        diff = (a.categoryDays[annualSortColumn] || 0) - (b.categoryDays[annualSortColumn] || 0);
+      }
+      return annualSortDirection === 'asc' ? diff : -diff;
+    });
+
+    const rowsWithFlags = sortedRows.map((r) => ({
+      ...r,
+      isAnomaly: Math.abs(r.selisihHariKerja) > ANNUAL_ANOMALY_THRESHOLD
+    }));
+
+    const totalMembers = rows.length;
+    const avgWorkDays = totalMembers > 0
+      ? Math.round((rows.reduce((sum, r) => sum + r.totalWorkDays, 0) / totalMembers) * 10) / 10
+      : 0;
+
+    const mostCutiSakit = rows
+      .map((r) => ({
+        name: r.name,
+        total: (r.categoryDays.CT || 0) + (r.categoryDays.SK || 0)
+      }))
+      .filter((m) => m.total > 0)
+      .sort((a, b) => b.total - a.total)[0] || null;
+
+    const anomalyCount = rows.filter((r) => Math.abs(r.selisihHariKerja) > ANNUAL_ANOMALY_THRESHOLD).length;
+
+    return {
+      visibleOtherCats,
+      rows: rowsWithFlags,
+      avgWorkDays,
+      mostCutiSakit,
+      anomalyCount
+    };
+  }, [annualReport, annualHideZeroCols, annualSearchQuery, annualSortColumn, annualSortDirection]);
+
   const filteredTeam = useMemo(() => {
     const totalDaysInMonth = periodDays.length;
     const q = searchQuery.toLowerCase().trim();
@@ -1974,6 +2048,26 @@ function DashboardApp() {
       </div>
     );
   }
+
+  const handleAnnualSort = (col) => {
+    if (annualSortColumn === col) {
+      setAnnualSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setAnnualSortColumn(col);
+      setAnnualSortDirection('asc');
+    }
+  };
+
+  const renderAnnualSortIcon = (col) => {
+    if (annualSortColumn !== col) {
+      return <ArrowUpDown className="w-3 h-3 text-slate-400 shrink-0" />;
+    }
+    return annualSortDirection === 'asc' ? (
+      <ChevronUp className="w-3 h-3 text-indigo-600 shrink-0" />
+    ) : (
+      <ChevronDown className="w-3 h-3 text-indigo-600 shrink-0" />
+    );
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans">
@@ -3286,178 +3380,293 @@ function DashboardApp() {
 
         {activeTab === 'annual' && (
           <AppErrorBoundary>
-            <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                <div>
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                    Laporan Tahunan — Tahun {selectedAnnualYear}
-                  </h2>
-                  <p className="text-[11px] text-slate-500">
-                    Ringkasan Hari Kerja & Kategori per anggota tim dalam satu tampilan proporsional
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
+                  <p className="text-[11px] text-slate-500 font-medium">Rata-rata Hari Kerja / Anggota</p>
+                  <p className="text-xl font-extrabold text-indigo-700 tabular-nums mt-0.5">
+                    {annualView.avgWorkDays} hr
+                  </p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">
+                    dari {annualReport.rows.length} anggota tim tahun {selectedAnnualYear}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <label
-                    htmlFor="annual-year-select"
-                    className="text-xs font-semibold text-slate-700"
-                  >
-                    Tahun:
-                  </label>
-                  <select
-                    id="annual-year-select"
-                    value={selectedAnnualYear}
-                    onChange={(e) => setSelectedAnnualYear(Number(e.target.value))}
-                    className="px-2.5 py-1.5 text-xs font-bold border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    {Array.from({ length: 2050 - 2026 + 1 }, (_, idx) => 2026 + idx).map(
-                      (yr) => (
-                        <option key={yr} value={yr}>
-                          {yr}
-                        </option>
-                      )
-                    )}
-                  </select>
+                <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
+                  <p className="text-[11px] text-slate-500 font-medium">Cuti & Sakit Terbanyak</p>
+                  {annualView.mostCutiSakit ? (
+                    <>
+                      <p className="text-base font-extrabold text-slate-900 mt-0.5 truncate" title={annualView.mostCutiSakit.name}>
+                        {annualView.mostCutiSakit.name}
+                      </p>
+                      <p className="text-[10px] text-slate-400 mt-0.5 tabular-nums">
+                        {annualView.mostCutiSakit.total} hari (Cuti + Sakit)
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-base font-extrabold text-slate-300 mt-0.5">Tidak ada data</p>
+                  )}
+                </div>
+                <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
+                  <p className="text-[11px] text-slate-500 font-medium">Total Hari Kerja Tim vs Target</p>
+                  <p className="text-xl font-extrabold text-slate-900 tabular-nums mt-0.5">
+                    {annualReport.teamTotalWorkDays}{' '}
+                    <span className="text-slate-400 font-semibold text-sm">
+                      / {annualReport.teamTotalWorkDays2027Calc} hr
+                    </span>
+                  </p>
+                  <p className={`text-[10px] mt-0.5 font-semibold ${
+                    annualReport.teamTotalSelisihHariKerja > 0
+                      ? 'text-emerald-600'
+                      : annualReport.teamTotalSelisihHariKerja < 0
+                      ? 'text-rose-600'
+                      : 'text-slate-400'
+                  }`}>
+                    Selisih {annualReport.teamTotalSelisihHariKerja > 0 ? '+' : ''}
+                    {annualReport.teamTotalSelisihHariKerja} hr
+                    {annualView.anomalyCount > 0 && ` · ${annualView.anomalyCount} anggota perlu perhatian`}
+                  </p>
                 </div>
               </div>
 
-              <div className="w-full overflow-x-auto">
-                <table className="w-full table-fixed text-left border-collapse text-[11px] leading-tight">
-                  <thead>
-                    <tr className="bg-slate-100 border-y border-slate-200 text-slate-700">
-                      <th className="w-[105px] py-2 px-1.5 font-bold border-r border-slate-200 whitespace-normal break-words align-middle">
-                        Anggota Tim
-                      </th>
-                      <th className="w-[64px] bg-slate-100 text-slate-900 py-2 px-1 font-bold border-r border-slate-200 text-center whitespace-normal break-words align-middle">
-                        Total Hari {selectedAnnualYear}
-                      </th>
-                      <th
-                        style={{
-                          backgroundColor: CATEGORIES.LB.bg,
-                          color: CATEGORIES.LB.text
-                        }}
-                        className="w-[62px] py-2 px-1 font-bold border-r border-slate-200 text-center whitespace-normal break-words align-middle"
-                      >
-                        Libur {selectedAnnualYear}
-                      </th>
-                      <th className="w-[70px] bg-emerald-50 text-emerald-900 py-2 px-1 font-bold border-r border-slate-200 text-center whitespace-normal break-words align-middle">
-                        Total Hari Kerja {selectedAnnualYear}
-                      </th>
-                      {annualReport.otherCats.map((catCode) => {
-                        const cat = CATEGORIES[catCode];
-                        return (
-                          <th
-                            key={cat.code}
-                            style={{ backgroundColor: cat.bg, color: cat.text }}
-                            className="py-2 px-1 font-bold border-r border-slate-200/80 text-center whitespace-normal break-words align-middle"
-                            title={cat.label}
+              <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                  <div>
+                    <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                      Laporan Tahunan — Tahun {selectedAnnualYear}
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      Ringkasan Hari Kerja & Kategori per anggota tim dalam satu tampilan proporsional
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={annualSearchQuery}
+                        onChange={(e) => setAnnualSearchQuery(e.target.value)}
+                        placeholder="Cari nama..."
+                        className="pl-7 pr-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-32 sm:w-40"
+                      />
+                    </div>
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 select-none">
+                      <input
+                        type="checkbox"
+                        checked={annualHideZeroCols}
+                        onChange={(e) => setAnnualHideZeroCols(e.target.checked)}
+                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      />
+                      Sembunyikan kategori kosong
+                    </label>
+                    <label
+                      htmlFor="annual-year-select"
+                      className="text-xs font-semibold text-slate-700"
+                    >
+                      Tahun:
+                    </label>
+                    <select
+                      id="annual-year-select"
+                      value={selectedAnnualYear}
+                      onChange={(e) => setSelectedAnnualYear(Number(e.target.value))}
+                      className="px-2.5 py-1.5 text-xs font-bold border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      {Array.from({ length: 2050 - 2026 + 1 }, (_, idx) => 2026 + idx).map(
+                        (yr) => (
+                          <option key={yr} value={yr}>
+                            {yr}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="w-full overflow-auto max-h-[70vh] rounded-lg border border-slate-200">
+                  <table className="w-full table-fixed text-left border-collapse text-[11px] leading-tight">
+                    <thead className="sticky top-0 z-20">
+                      <tr className="bg-slate-100 border-y border-slate-200 text-slate-700">
+                        <th
+                          onClick={() => handleAnnualSort('name')}
+                          className="sticky left-0 z-30 w-[105px] py-2 px-1.5 font-bold border-r border-slate-200 whitespace-normal break-words align-middle bg-slate-100 cursor-pointer select-none"
+                        >
+                          <span className="inline-flex items-center gap-1">
+                            Anggota Tim {renderAnnualSortIcon('name')}
+                          </span>
+                        </th>
+                        <th className="w-[64px] bg-slate-100 text-slate-900 py-2 px-1 font-bold border-r border-slate-200 text-center whitespace-normal break-words align-middle">
+                          Total Hari {selectedAnnualYear}
+                        </th>
+                        <th
+                          onClick={() => handleAnnualSort('LB')}
+                          style={{
+                            backgroundColor: CATEGORIES.LB.bg,
+                            color: CATEGORIES.LB.text
+                          }}
+                          className="w-[62px] py-2 px-1 font-bold border-r border-slate-200 text-center whitespace-normal break-words align-middle cursor-pointer select-none"
+                        >
+                          <span className="inline-flex items-center justify-center gap-1">
+                            Libur {selectedAnnualYear} {renderAnnualSortIcon('LB')}
+                          </span>
+                        </th>
+                        <th
+                          onClick={() => handleAnnualSort('workDaysYearMinusHoliday')}
+                          className="w-[70px] bg-emerald-50 text-emerald-900 py-2 px-1 font-bold border-r border-slate-200 text-center whitespace-normal break-words align-middle cursor-pointer select-none"
+                        >
+                          <span className="inline-flex items-center justify-center gap-1">
+                            Total Hari Kerja {selectedAnnualYear} {renderAnnualSortIcon('workDaysYearMinusHoliday')}
+                          </span>
+                        </th>
+                        {annualView.visibleOtherCats.map((catCode) => {
+                          const cat = CATEGORIES[catCode];
+                          return (
+                            <th
+                              key={cat.code}
+                              onClick={() => handleAnnualSort(catCode)}
+                              style={{ backgroundColor: cat.bg, color: cat.text }}
+                              className="py-2 px-1 font-bold border-r border-slate-200/80 text-center whitespace-normal break-words align-middle cursor-pointer select-none"
+                              title={cat.label}
+                            >
+                              <span className="inline-flex items-center justify-center gap-1">
+                                {cat.label} {renderAnnualSortIcon(catCode)}
+                              </span>
+                            </th>
+                          );
+                        })}
+                        <th
+                          onClick={() => handleAnnualSort('totalWorkDays')}
+                          className="w-[72px] bg-indigo-50 text-indigo-900 py-2 px-1 font-bold border-r border-slate-200 text-center whitespace-normal break-words align-middle cursor-pointer select-none"
+                        >
+                          <span className="inline-flex items-center justify-center gap-1">
+                            Total Hari Kerja Tim {renderAnnualSortIcon('totalWorkDays')}
+                          </span>
+                        </th>
+                        <th
+                          onClick={() => handleAnnualSort('selisihHariKerja')}
+                          className="w-[68px] bg-amber-50 text-amber-900 py-2 px-1 font-bold text-center whitespace-normal break-words align-middle cursor-pointer select-none"
+                        >
+                          <span className="inline-flex items-center justify-center gap-1">
+                            Selisih Hari Kerja {renderAnnualSortIcon('selisihHariKerja')}
+                          </span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {annualView.rows.map((row) => (
+                        <tr key={row.id} className="hover:bg-slate-50/90">
+                          <td className="sticky left-0 z-10 bg-white py-1.5 px-1.5 font-semibold text-slate-800 border-r border-slate-200 whitespace-normal break-words align-middle">
+                            <span className="inline-flex items-center gap-1.5">
+                              {row.id}. {row.name}
+                              {row.isAnomaly && (
+                                <span
+                                  title={`Selisih hari kerja ${row.selisihHariKerja > 0 ? '+' : ''}${row.selisihHariKerja} hr, melebihi ambang batas ±${ANNUAL_ANOMALY_THRESHOLD} hr`}
+                                  className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-rose-50 text-rose-600 text-[9px] font-bold shrink-0"
+                                >
+                                  <AlertCircle className="w-2.5 h-2.5" />
+                                  Perlu Perhatian
+                                </span>
+                              )}
+                            </span>
+                          </td>
+                          <td className="py-1.5 px-1 text-center font-bold text-slate-800 bg-slate-50/70 border-r border-slate-200 whitespace-normal break-words align-middle tabular-nums">
+                            {annualReport.totalDaysInSelectedYear} hr
+                          </td>
+                          <td
+                            style={{
+                              backgroundColor: CATEGORIES.LB.bg,
+                              color: CATEGORIES.LB.text
+                            }}
+                            className="py-1.5 px-1 text-center border-r border-slate-200 font-bold whitespace-normal break-words align-middle tabular-nums"
                           >
-                            {cat.label}
-                          </th>
-                        );
-                      })}
-                      <th className="w-[72px] bg-indigo-50 text-indigo-900 py-2 px-1 font-bold border-r border-slate-200 text-center whitespace-normal break-words align-middle">
-                        Total Hari Kerja Tim
-                      </th>
-                      <th className="w-[68px] bg-amber-50 text-amber-900 py-2 px-1 font-bold text-center whitespace-normal break-words align-middle">
-                        Selisih Hari Kerja
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {annualReport.rows.map((row) => (
-                      <tr key={row.id} className="hover:bg-slate-50/90">
-                        <td className="bg-white py-1.5 px-1.5 font-semibold text-slate-800 border-r border-slate-200 whitespace-normal break-words align-middle">
-                          {row.id}. {row.name}
+                            {row.categoryDays.LB || 0} hr
+                          </td>
+                          <td className="py-1.5 px-1 text-center font-bold text-emerald-800 bg-emerald-50/50 border-r border-slate-200 whitespace-normal break-words align-middle tabular-nums">
+                            {row.workDaysYearMinusHoliday} hr
+                          </td>
+                          {annualView.visibleOtherCats.map((catCode) => {
+                            const val = row.categoryDays[catCode] || 0;
+                            return (
+                              <td
+                                key={catCode}
+                                className="py-1.5 px-1 text-center border-r border-slate-100 font-medium text-slate-700 whitespace-normal break-words align-middle tabular-nums"
+                              >
+                                {val > 0 ? `${val} hr` : <span className="text-slate-300">-</span>}
+                              </td>
+                            );
+                          })}
+                          <td className="py-1.5 px-1 text-center font-bold text-indigo-800 bg-indigo-50/40 border-r border-slate-200 whitespace-normal break-words align-middle tabular-nums">
+                            {row.totalWorkDays} hr
+                          </td>
+                          <td
+                            className={`py-1.5 px-1 text-center font-bold whitespace-normal break-words align-middle tabular-nums ${
+                              row.selisihHariKerja > 0
+                                ? 'text-emerald-800 bg-emerald-50/40'
+                                : row.selisihHariKerja < 0
+                                ? 'text-rose-800 bg-rose-50/50'
+                                : 'text-slate-700 bg-amber-50/40'
+                            }`}
+                          >
+                            {row.selisihHariKerja > 0
+                              ? `+${row.selisihHariKerja} hr`
+                              : `${row.selisihHariKerja} hr`}
+                          </td>
+                        </tr>
+                      ))}
+                      {annualView.rows.length === 0 && (
+                        <tr>
+                          <td
+                            colSpan={6 + annualView.visibleOtherCats.length}
+                            className="py-6 text-center text-slate-400 italic bg-white"
+                          >
+                            Tidak ada anggota yang cocok dengan pencarian
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-slate-100 border-t-2 border-slate-300 font-bold text-slate-900">
+                        <td className="sticky left-0 z-10 bg-slate-100 py-2 px-1.5 border-r border-slate-200 whitespace-normal break-words align-middle">
+                          TOTAL TIM
                         </td>
-                        <td className="py-1.5 px-1 text-center font-bold text-slate-800 bg-slate-50/70 border-r border-slate-200 whitespace-normal break-words align-middle">
-                          {annualReport.totalDaysInSelectedYear} hr
+                        <td className="py-2 px-1 text-center text-slate-900 bg-slate-200/60 border-r border-slate-200 whitespace-normal break-words align-middle tabular-nums">
+                          {(annualReport.totalDaysInSelectedYear || 365) *
+                            (annualReport.rows?.length || 0)}{' '}
+                          hr
                         </td>
                         <td
                           style={{
                             backgroundColor: CATEGORIES.LB.bg,
                             color: CATEGORIES.LB.text
                           }}
-                          className="py-1.5 px-1 text-center border-r border-slate-200 font-bold whitespace-normal break-words align-middle"
+                          className="py-2 px-1 text-center border-r border-slate-200 whitespace-normal break-words align-middle tabular-nums"
                         >
-                          {row.categoryDays.LB || 0} hr
+                          {annualReport.teamCategoryTotals.LB || 0} hr
                         </td>
-                        <td className="py-1.5 px-1 text-center font-bold text-emerald-800 bg-emerald-50/50 border-r border-slate-200 whitespace-normal break-words align-middle">
-                          {row.workDaysYearMinusHoliday} hr
+                        <td className="py-2 px-1 text-center text-emerald-900 bg-emerald-100/70 border-r border-slate-200 whitespace-normal break-words align-middle tabular-nums">
+                          {annualReport.teamTotalWorkDays2027Calc} hr
                         </td>
-                        {annualReport.otherCats.map((catCode) => {
-                          const val = row.categoryDays[catCode] || 0;
+                        {annualView.visibleOtherCats.map((catCode) => {
+                          const tot = annualReport.teamCategoryTotals[catCode] || 0;
                           return (
                             <td
                               key={catCode}
-                              className="py-1.5 px-1 text-center border-r border-slate-100 font-medium text-slate-700 whitespace-normal break-words align-middle"
+                              className="py-2 px-1 text-center border-r border-slate-200 whitespace-normal break-words align-middle tabular-nums"
                             >
-                              {val > 0 ? `${val} hr` : <span className="text-slate-300">-</span>}
+                              {tot} hr
                             </td>
                           );
                         })}
-                        <td className="py-1.5 px-1 text-center font-bold text-indigo-800 bg-indigo-50/40 border-r border-slate-200 whitespace-normal break-words align-middle">
-                          {row.totalWorkDays} hr
+                        <td className="py-2 px-1 text-center text-indigo-900 bg-indigo-100/70 border-r border-slate-200 whitespace-normal break-words align-middle tabular-nums">
+                          {annualReport.teamTotalWorkDays} hr
                         </td>
-                        <td
-                          className={`py-1.5 px-1 text-center font-bold whitespace-normal break-words align-middle ${
-                            row.selisihHariKerja > 0
-                              ? 'text-emerald-800 bg-emerald-50/40'
-                              : row.selisihHariKerja < 0
-                              ? 'text-rose-800 bg-rose-50/50'
-                              : 'text-slate-700 bg-amber-50/40'
-                          }`}
-                        >
-                          {row.selisihHariKerja > 0
-                            ? `+${row.selisihHariKerja} hr`
-                            : `${row.selisihHariKerja} hr`}
+                        <td className="py-2 px-1 text-center text-amber-950 bg-amber-100/70 whitespace-normal break-words align-middle tabular-nums">
+                          {(annualReport.teamTotalSelisihHariKerja || 0) > 0
+                            ? `+${annualReport.teamTotalSelisihHariKerja} hr`
+                            : `${annualReport.teamTotalSelisihHariKerja || 0} hr`}
                         </td>
                       </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-slate-100 border-t-2 border-slate-300 font-bold text-slate-900">
-                      <td className="bg-slate-100 py-2 px-1.5 border-r border-slate-200 whitespace-normal break-words align-middle">
-                        TOTAL TIM
-                      </td>
-                      <td className="py-2 px-1 text-center text-slate-900 bg-slate-200/60 border-r border-slate-200 whitespace-normal break-words align-middle">
-                        {(annualReport.totalDaysInSelectedYear || 365) *
-                          (annualReport.rows?.length || 0)}{' '}
-                        hr
-                      </td>
-                      <td
-                        style={{
-                          backgroundColor: CATEGORIES.LB.bg,
-                          color: CATEGORIES.LB.text
-                        }}
-                        className="py-2 px-1 text-center border-r border-slate-200 whitespace-normal break-words align-middle"
-                      >
-                        {annualReport.teamCategoryTotals.LB || 0} hr
-                      </td>
-                      <td className="py-2 px-1 text-center text-emerald-900 bg-emerald-100/70 border-r border-slate-200 whitespace-normal break-words align-middle">
-                        {annualReport.teamTotalWorkDays2027Calc} hr
-                      </td>
-                      {annualReport.otherCats.map((catCode) => {
-                        const tot = annualReport.teamCategoryTotals[catCode] || 0;
-                        return (
-                          <td
-                            key={catCode}
-                            className="py-2 px-1 text-center border-r border-slate-200 whitespace-normal break-words align-middle"
-                          >
-                            {tot} hr
-                          </td>
-                        );
-                      })}
-                      <td className="py-2 px-1 text-center text-indigo-900 bg-indigo-100/70 border-r border-slate-200 whitespace-normal break-words align-middle">
-                        {annualReport.teamTotalWorkDays} hr
-                      </td>
-                      <td className="py-2 px-1 text-center text-amber-950 bg-amber-100/70 whitespace-normal break-words align-middle">
-                        {(annualReport.teamTotalSelisihHariKerja || 0) > 0
-                          ? `+${annualReport.teamTotalSelisihHariKerja} hr`
-                          : `${annualReport.teamTotalSelisihHariKerja || 0} hr`}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
+                    </tfoot>
+                  </table>
+                </div>
               </div>
             </div>
           </AppErrorBoundary>
