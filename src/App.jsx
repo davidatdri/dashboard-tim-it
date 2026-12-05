@@ -965,6 +965,7 @@ function DashboardApp() {
   });
 
   const [dailyNote, setDailyNote] = useState('');
+  const [hoveredTrendDay, setHoveredTrendDay] = useState(null);
 
   const [showEmptyMembers, setShowEmptyMembers] = useState(true);
   const [columnWidthMode, setColumnWidthMode] = useState('auto');
@@ -1329,6 +1330,7 @@ function DashboardApp() {
       days.push({
         day: d,
         label: dMeta ? dMeta.day : d,
+        dateStr: dMeta ? dMeta.dateStr : `${d}`,
         isSelected: d === dayNum,
         workCount,
         offCount,
@@ -3223,8 +3225,9 @@ function DashboardApp() {
                     {attendanceTrend.days.map((d) => (
                       <div
                         key={d.day}
-                        className="flex-1 h-full flex flex-col justify-end items-center gap-1"
-                        title={`${d.label} ${activePeriodShort}: ${d.workCount} bekerja, ${d.offCount} libur/off, ${d.leaveCount} cuti/sakit`}
+                        className="flex-1 h-full flex flex-col justify-end items-center gap-1 cursor-pointer"
+                        onMouseEnter={() => setHoveredTrendDay(d.day)}
+                        onMouseLeave={() => setHoveredTrendDay(null)}
                       >
                         <div
                           className={`w-full flex flex-col justify-end rounded-sm overflow-hidden ${
@@ -3234,19 +3237,19 @@ function DashboardApp() {
                         >
                           {d.leaveCount > 0 && (
                             <div
-                              className="w-full bg-rose-400"
+                              className="w-full bg-pink-400"
                               style={{ height: `${(d.leaveCount / attendanceTrend.maxTotal) * 100}%` }}
                             />
                           )}
                           {d.offCount > 0 && (
                             <div
-                              className="w-full bg-slate-300"
+                              className="w-full bg-rose-500"
                               style={{ height: `${(d.offCount / attendanceTrend.maxTotal) * 100}%` }}
                             />
                           )}
                           {d.workCount > 0 && (
                             <div
-                              className="w-full bg-indigo-400"
+                              className="w-full bg-emerald-400"
                               style={{ height: `${(d.workCount / attendanceTrend.maxTotal) * 100}%` }}
                             />
                           )}
@@ -3257,17 +3260,35 @@ function DashboardApp() {
                       </div>
                     ))}
                   </div>
-                  <div className="flex items-center gap-3 mt-3 pt-2 border-t border-slate-100 text-[10px] text-slate-500">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-sm bg-indigo-400 inline-block" /> Bekerja
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-sm bg-slate-300 inline-block" /> Libur/Off
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-sm bg-rose-400 inline-block" /> Cuti/Sakit
-                    </span>
-                  </div>
+
+                  {(() => {
+                    const activeDay =
+                      attendanceTrend.days.find((d) => d.day === hoveredTrendDay) ||
+                      attendanceTrend.days.find((d) => d.isSelected) ||
+                      attendanceTrend.days[attendanceTrend.days.length - 1];
+                    if (!activeDay) return null;
+                    return (
+                      <div className="mt-3 pt-2.5 border-t border-slate-100">
+                        <p className="text-xs font-bold text-slate-700 mb-1.5">
+                          {activeDay.dateStr} :
+                        </p>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block shrink-0" />
+                            {activeDay.workCount} Bekerja
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700">
+                            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block shrink-0" />
+                            {activeDay.offCount} Libur/Off
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-pink-600">
+                            <span className="w-2.5 h-2.5 rounded-full bg-pink-400 inline-block shrink-0" />
+                            {activeDay.leaveCount} Cuti/Sakit
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
