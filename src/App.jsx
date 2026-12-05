@@ -955,97 +955,6 @@ function DashboardApp() {
     return 1;
   });
 
-  // Grup status untuk Laporan Harian: anggota yang aktif bekerja ditampilkan
-  // duluan, baru diikuti Libur/Off/Cuti/Sakit, supaya yang perlu diperhatikan
-  // (siapa yang tidak masuk) gampang dilihat di bagian bawah daftar.
-  const DAILY_STATUS_GROUP_ORDER = { WORK: 0, LB: 1, OF: 2, CT: 3, SK: 4, NONE: 5 };
-  const DAILY_STATUS_GROUP_LABEL = {
-    WORK: 'Bekerja',
-    LB: 'Libur',
-    OF: 'Off',
-    CT: 'Cuti',
-    SK: 'Sakit',
-    NONE: 'Tidak Ada Data'
-  };
-
-  const dailyReport = useMemo(() => {
-    const dayNum = Math.min(
-      Math.max(Number(selectedDailyDate) || 1, 1),
-      periodDays.length
-    );
-
-    const rows = teamData.map((member) => {
-      const entries = [];
-      for (let s = 1; s <= 5; s++) {
-        const val = (member.slots[s]?.[dayNum] || '').trim();
-        if (val) {
-          const cat = detectCategory(val);
-          entries.push({ slot: s, text: val, cat, meta: CATEGORIES[cat] || CATEGORIES.TK });
-        }
-      }
-      const hasActivity = entries.length > 0;
-      const primaryCat = hasActivity ? entries[0].cat : null;
-      const group = !hasActivity
-        ? 'NONE'
-        : ['LB', 'OF', 'CT', 'SK'].includes(primaryCat)
-        ? primaryCat
-        : 'WORK';
-      return { member, entries, hasActivity, group };
-    });
-
-    const sortedRows = [...rows].sort((a, b) => {
-      const groupDiff = DAILY_STATUS_GROUP_ORDER[a.group] - DAILY_STATUS_GROUP_ORDER[b.group];
-      if (groupDiff !== 0) return groupDiff;
-      return a.member.name.localeCompare(b.member.name);
-    });
-
-    const counts = { WORK: 0, LB: 0, OF: 0, CT: 0, SK: 0, NONE: 0 };
-    rows.forEach((r) => {
-      counts[r.group]++;
-    });
-
-    const dayMeta = periodDays[dayNum - 1];
-    const now = new Date();
-    const isToday =
-      now.getFullYear() === selectedPeriod.year &&
-      now.getMonth() === selectedPeriod.month &&
-      now.getDate() === dayNum;
-
-    return { rows: sortedRows, counts, dayMeta, isToday, dayNum };
-  }, [teamData, selectedDailyDate, periodDays, selectedPeriod]);
-
-  const handleCopyDailyReport = async () => {
-    const lines = [];
-    lines.push(
-      `Laporan Harian — ${selectedDailyDate} ${activePeriodLabel}${
-        dailyReport.dayMeta ? ` (${dailyReport.dayMeta.dayFull})` : ''
-      }`
-    );
-    lines.push(
-      `Bekerja: ${dailyReport.counts.WORK} · Libur: ${dailyReport.counts.LB} · Off: ${dailyReport.counts.OF} · Cuti: ${dailyReport.counts.CT} · Sakit: ${dailyReport.counts.SK}`
-    );
-    lines.push('');
-    let currentGroup = null;
-    dailyReport.rows.forEach((r) => {
-      if (r.group !== currentGroup) {
-        currentGroup = r.group;
-        lines.push(`${DAILY_STATUS_GROUP_LABEL[r.group]}:`);
-      }
-      const detail = r.hasActivity
-        ? r.entries.map((e) => e.text).join(', ')
-        : 'Tidak ada aktivitas';
-      lines.push(`- ${r.member.name}: ${detail}`);
-    });
-    const text = lines.join('\n');
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast('Laporan harian berhasil disalin ke clipboard!');
-    } catch (err) {
-      console.error('Clipboard error:', err);
-      showToast('Gagal menyalin otomatis. Browser mungkin tidak mengizinkan akses clipboard.');
-    }
-  };
-
   const [showEmptyMembers, setShowEmptyMembers] = useState(true);
   const [columnWidthMode, setColumnWidthMode] = useState('auto');
   const [expandedMembers, setExpandedMembers] = useState({});
@@ -1282,6 +1191,155 @@ function DashboardApp() {
       cutiSakitDetail
     };
   }, [teamData, periodDays, activePeriodShort, selectedPeriod]);
+
+  // Grup status untuk Laporan Harian: anggota yang aktif bekerja ditampilkan
+  // duluan, baru diikuti Libur/Off/Cuti/Sakit, supaya yang perlu diperhatikan
+  // (siapa yang tidak masuk) gampang dilihat di bagian bawah daftar.
+  const DAILY_STATUS_GROUP_ORDER = { WORK: 0, LB: 1, OF: 2, CT: 3, SK: 4, NONE: 5 };
+  const DAILY_STATUS_GROUP_LABEL = {
+    WORK: 'Bekerja',
+    LB: 'Libur',
+    OF: 'Off',
+    CT: 'Cuti',
+    SK: 'Sakit',
+    NONE: 'Tidak Ada Data'
+  };
+  const DUTY_CODES = ['DP', 'DS', 'DC'];
+
+  const dailyReport = useMemo(() => {
+    const dayNum = Math.min(
+      Math.max(Number(selectedDailyDate) || 1, 1),
+      periodDays.length
+    );
+
+    const rows = teamData.map((member) => {
+      const entries = [];
+      for (let s = 1; s <= 5; s++) {
+        const val = (member.slots[s]?.[dayNum] || '').trim();
+        if (val) {
+          const cat = detectCategory(val);
+          entries.push({ slot: s, text: val, cat, meta: CATEGORIES[cat] || CATEGORIES.TK });
+        }
+      }
+      const hasActivity = entries.length > 0;
+      const primaryCat = hasActivity ? entries[0].cat : null;
+      const group = !hasActivity
+        ? 'NONE'
+        : ['LB', 'OF', 'CT', 'SK'].includes(primaryCat)
+        ? primaryCat
+        : 'WORK';
+      return { member, entries, hasActivity, group };
+    });
+
+    const sortedRows = [...rows].sort((a, b) => {
+      const groupDiff = DAILY_STATUS_GROUP_ORDER[a.group] - DAILY_STATUS_GROUP_ORDER[b.group];
+      if (groupDiff !== 0) return groupDiff;
+      return a.member.name.localeCompare(b.member.name);
+    });
+
+    const counts = { WORK: 0, LB: 0, OF: 0, CT: 0, SK: 0, NONE: 0 };
+    rows.forEach((r) => {
+      counts[r.group]++;
+    });
+
+    // Jadwal duty hari ini (Duty Pagi/Siang/Chat), dipisah dari tabel umum
+    // supaya info "siapa yang bisa dihubungi" nggak perlu dicari manual.
+    const dutyToday = { DP: [], DS: [], DC: [] };
+    rows.forEach((r) => {
+      r.entries.forEach((e) => {
+        if (DUTY_CODES.includes(e.cat)) {
+          dutyToday[e.cat].push(r.member.name);
+        }
+      });
+    });
+
+    // Rekap mini kategori hari ini (semua entri, bukan cuma kategori utama
+    // per anggota), untuk komposisi aktivitas hari ini di summary bar.
+    const categoryCountsToday = {};
+    rows.forEach((r) => {
+      r.entries.forEach((e) => {
+        categoryCountsToday[e.cat] = (categoryCountsToday[e.cat] || 0) + 1;
+      });
+    });
+
+    // Proyek toko & task yang jadwalnya mencakup tanggal ini (bukan daftar
+    // sebulan penuh seperti di tab Ringkasan), supaya laporan harian
+    // langsung menunjuk proyek yang relevan hari itu.
+    const projectsToday = analytics.projectsList.filter((p) => p.days.includes(dayNum));
+
+    const dayMeta = periodDays[dayNum - 1];
+    const now = new Date();
+    const isToday =
+      now.getFullYear() === selectedPeriod.year &&
+      now.getMonth() === selectedPeriod.month &&
+      now.getDate() === dayNum;
+
+    return {
+      rows: sortedRows,
+      counts,
+      dutyToday,
+      categoryCountsToday,
+      projectsToday,
+      dayMeta,
+      isToday,
+      dayNum
+    };
+  }, [teamData, selectedDailyDate, periodDays, selectedPeriod, analytics.projectsList]);
+
+  const handleCopyDailyReport = async () => {
+    const lines = [];
+    lines.push(
+      `Laporan Harian — ${selectedDailyDate} ${activePeriodLabel}${
+        dailyReport.dayMeta ? ` (${dailyReport.dayMeta.dayFull})` : ''
+      }`
+    );
+    if (dailyReport.dayMeta?.isHoliday) {
+      lines.push(`Hari Libur Nasional: ${dailyReport.dayMeta.holidayName}`);
+    } else if (dailyReport.dayMeta?.isWeekend) {
+      lines.push('Akhir Pekan');
+    }
+    lines.push(
+      `Bekerja: ${dailyReport.counts.WORK} · Libur: ${dailyReport.counts.LB} · Off: ${dailyReport.counts.OF} · Cuti: ${dailyReport.counts.CT} · Sakit: ${dailyReport.counts.SK}`
+    );
+    const dutyLine = DUTY_CODES.filter((c) => dailyReport.dutyToday[c].length > 0)
+      .map((c) => `${CATEGORIES[c].label}: ${dailyReport.dutyToday[c].join(', ')}`)
+      .join(' · ');
+    if (dutyLine) {
+      lines.push(`Duty: ${dutyLine}`);
+    }
+    if (dailyReport.projectsToday.length > 0) {
+      lines.push(
+        `Proyek berjalan: ${dailyReport.projectsToday.map((p) => p.name).join(', ')}`
+      );
+    }
+    lines.push('');
+    let currentGroup = null;
+    dailyReport.rows.forEach((r) => {
+      if (r.group !== currentGroup) {
+        currentGroup = r.group;
+        lines.push(`${DAILY_STATUS_GROUP_LABEL[r.group]}:`);
+      }
+      const detail = r.hasActivity
+        ? r.entries.map((e) => e.text).join(', ')
+        : 'Tidak ada aktivitas';
+      lines.push(`- ${r.member.name}: ${detail}`);
+    });
+    lines.push('');
+    lines.push(
+      `Laporan dibuat otomatis pada ${new Date().toLocaleString('id-ID', {
+        dateStyle: 'long',
+        timeStyle: 'short'
+      })}`
+    );
+    const text = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Laporan harian berhasil disalin ke clipboard!');
+    } catch (err) {
+      console.error('Clipboard error:', err);
+      showToast('Gagal menyalin otomatis. Browser mungkin tidak mengizinkan akses clipboard.');
+    }
+  };
 
   // Perbandingan Total Man-Days vs periode sebelumnya (kalau datanya ada).
   // Libur/Off/Cuti dikecualikan, konsisten dengan definisi totalWorkSlots di atas.
@@ -2754,11 +2812,27 @@ function DashboardApp() {
           <div className="space-y-4">
             <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 flex-wrap">
                   Laporan Harian — {selectedDailyDate} {activePeriodLabel}
                   {dailyReport.isToday && (
                     <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">
                       Hari Ini
+                    </span>
+                  )}
+                  {dailyReport.dayMeta?.isHoliday && (
+                    <span
+                      style={{
+                        backgroundColor: CATEGORIES.LB.bg,
+                        color: CATEGORIES.LB.text
+                      }}
+                      className="px-1.5 py-0.5 rounded text-[10px] font-bold"
+                    >
+                      {dailyReport.dayMeta.holidayName}
+                    </span>
+                  )}
+                  {!dailyReport.dayMeta?.isHoliday && dailyReport.dayMeta?.isWeekend && (
+                    <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-bold">
+                      Akhir Pekan
                     </span>
                   )}
                 </h2>
@@ -2832,6 +2906,95 @@ function DashboardApp() {
               ))}
             </div>
 
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+                <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2 mb-2.5">
+                  Jadwal Duty Hari Ini
+                </h3>
+                <div className="space-y-2">
+                  {DUTY_CODES.map((code) => {
+                    const names = dailyReport.dutyToday[code] || [];
+                    const meta = CATEGORIES[code];
+                    return (
+                      <div key={code} className="flex items-start gap-2">
+                        <span
+                          style={{
+                            backgroundColor: meta.bg,
+                            color: meta.text,
+                            borderColor: meta.border
+                          }}
+                          className="px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0 mt-0.5"
+                        >
+                          {meta.code}
+                        </span>
+                        <span className="text-xs text-slate-700 font-medium">
+                          {names.length > 0 ? (
+                            names.join(', ')
+                          ) : (
+                            <span className="italic text-slate-400">Belum ada petugas</span>
+                          )}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+                <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2 mb-2.5">
+                  Proyek Berjalan Hari Ini ({dailyReport.projectsToday.length})
+                </h3>
+                {dailyReport.projectsToday.length > 0 ? (
+                  <ul className="space-y-1.5 max-h-40 overflow-y-auto">
+                    {dailyReport.projectsToday.map((p) => (
+                      <li key={p.key} className="flex items-center gap-2 text-xs">
+                        <span
+                          style={{
+                            backgroundColor: (CATEGORIES[p.category] || CATEGORIES.TK).bg,
+                            color: (CATEGORIES[p.category] || CATEGORIES.TK).text
+                          }}
+                          className="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0"
+                        >
+                          {p.category}
+                        </span>
+                        <span className="font-medium text-slate-800 truncate" title={p.name}>
+                          {p.name}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs italic text-slate-400">Tidak ada proyek berjalan hari ini</p>
+                )}
+              </div>
+
+              <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+                <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2 mb-2.5">
+                  Rekap Kategori Hari Ini
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.entries(dailyReport.categoryCountsToday).length > 0 ? (
+                    Object.entries(dailyReport.categoryCountsToday)
+                      .sort((a, b) => b[1] - a[1])
+                      .map(([code, count]) => {
+                        const meta = CATEGORIES[code] || CATEGORIES.TK;
+                        return (
+                          <span
+                            key={code}
+                            style={{ backgroundColor: meta.bg, color: meta.text }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold"
+                          >
+                            {meta.code} · {count}
+                          </span>
+                        );
+                      })
+                  ) : (
+                    <p className="text-xs italic text-slate-400">Belum ada data kategori</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs sm:text-sm">
@@ -2890,6 +3053,11 @@ function DashboardApp() {
                 </table>
               </div>
             </div>
+
+            <p className="text-[10px] text-slate-400 text-right px-1">
+              Laporan dibuat otomatis pada{' '}
+              {new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}
+            </p>
           </div>
         )}
 
