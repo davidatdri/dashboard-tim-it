@@ -964,6 +964,8 @@ function DashboardApp() {
     return 1;
   });
 
+  const [dailyNote, setDailyNote] = useState('');
+
   const [showEmptyMembers, setShowEmptyMembers] = useState(true);
   const [columnWidthMode, setColumnWidthMode] = useState('auto');
   const [expandedMembers, setExpandedMembers] = useState({});
@@ -1298,6 +1300,69 @@ function DashboardApp() {
       dayNum
     };
   }, [teamData, selectedDailyDate, periodDays, selectedPeriod, analytics.projectsList]);
+
+  // Tren kehadiran 7 hari terakhir (dalam periode berjalan) untuk konteks
+  // di samping tabel Laporan Harian, supaya pola absen/cuti beruntun kelihatan.
+  const attendanceTrend = useMemo(() => {
+    const dayNum = dailyReport.dayNum;
+    const startDay = Math.max(1, dayNum - 6);
+    const days = [];
+    for (let d = startDay; d <= dayNum; d++) {
+      let workCount = 0;
+      let offCount = 0; // Libur + Off
+      let leaveCount = 0; // Cuti + Sakit
+      teamData.forEach((member) => {
+        let primaryCat = null;
+        for (let s = 1; s <= 5; s++) {
+          const val = (member.slots[s]?.[d] || '').trim();
+          if (val) {
+            primaryCat = detectCategory(val);
+            break;
+          }
+        }
+        if (!primaryCat) return;
+        if (primaryCat === 'LB' || primaryCat === 'OF') offCount++;
+        else if (primaryCat === 'CT' || primaryCat === 'SK') leaveCount++;
+        else workCount++;
+      });
+      const dMeta = periodDays[d - 1];
+      days.push({
+        day: d,
+        label: dMeta ? dMeta.day : d,
+        isSelected: d === dayNum,
+        workCount,
+        offCount,
+        leaveCount,
+        total: workCount + offCount + leaveCount
+      });
+    }
+    const maxTotal = Math.max(1, ...days.map((d) => d.total));
+    return { days, maxTotal };
+  }, [teamData, periodDays, dailyReport.dayNum]);
+
+  const dailyNoteKey = `dailyNote_${selectedPeriod.year}-${selectedPeriod.month}-${dailyReport.dayNum}`;
+
+  useEffect(() => {
+    try {
+      setDailyNote(localStorage.getItem(dailyNoteKey) || '');
+    } catch (err) {
+      setDailyNote('');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dailyNoteKey]);
+
+  const handleDailyNoteChange = (value) => {
+    setDailyNote(value);
+    try {
+      if (value.trim()) {
+        localStorage.setItem(dailyNoteKey, value);
+      } else {
+        localStorage.removeItem(dailyNoteKey);
+      }
+    } catch (err) {
+      // localStorage tidak tersedia (mis. private mode) — abaikan, catatan tetap tampil di sesi ini
+    }
+  };
 
   const handleCopyDailyReport = async () => {
     const lines = [];
@@ -3089,62 +3154,137 @@ function DashboardApp() {
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                  <thead>
-                    <tr className="bg-[#1e3a8a] text-white">
-                      <th className="py-2.5 px-3.5 font-bold border-r border-blue-900/40 w-48 sm:w-56">
-                        Anggota Tim
-                      </th>
-                      <th className="py-2.5 px-3.5 font-bold">
-                        Aktivitas Hari Ini
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {dailyReport.rows.map((r) => (
-                      <tr
-                        key={r.member.id}
-                        className="transition-colors hover:brightness-[0.99]"
-                      >
-                        <td className="py-2 px-3.5 font-bold text-slate-900 bg-white border-r border-slate-200 align-middle">
-                          {r.member.name}
-                        </td>
-                        <td className="py-2 px-3.5 align-middle bg-white">
-                          {r.hasActivity ? (
-                            <div className="flex flex-col gap-1">
-                              {r.entries.map((e) => (
-                                <div
-                                  key={e.slot}
-                                  className="inline-flex items-center gap-2 w-fit"
-                                >
-                                  <span
-                                    style={{
-                                      backgroundColor: e.meta.bg,
-                                      color: e.meta.text,
-                                      borderColor: e.meta.border
-                                    }}
-                                    className="px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0"
-                                  >
-                                    {e.meta.code}
-                                  </span>
-                                  <span className="font-medium text-slate-800">
-                                    {e.text}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="italic text-slate-400">
-                              Tidak ada aktivitas
-                            </span>
-                          )}
-                        </td>
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 items-start">
+              <div className="lg:col-span-3 bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead>
+                      <tr className="bg-[#1e3a8a] text-white">
+                        <th className="py-2.5 px-3.5 font-bold border-r border-blue-900/40 w-48 sm:w-56">
+                          Anggota Tim
+                        </th>
+                        <th className="py-2.5 px-3.5 font-bold">
+                          Aktivitas Hari Ini
+                        </th>
                       </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {dailyReport.rows.map((r) => (
+                        <tr
+                          key={r.member.id}
+                          className="transition-colors hover:brightness-[0.99]"
+                        >
+                          <td className="py-2 px-3.5 font-bold text-slate-900 bg-white border-r border-slate-200 align-middle">
+                            {r.member.name}
+                          </td>
+                          <td className="py-2 px-3.5 align-middle bg-white">
+                            {r.hasActivity ? (
+                              <div className="flex flex-col gap-1">
+                                {r.entries.map((e) => (
+                                  <div
+                                    key={e.slot}
+                                    className="inline-flex items-center gap-2 w-fit"
+                                  >
+                                    <span
+                                      style={{
+                                        backgroundColor: e.meta.bg,
+                                        color: e.meta.text,
+                                        borderColor: e.meta.border
+                                      }}
+                                      className="px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0"
+                                    >
+                                      {e.meta.code}
+                                    </span>
+                                    <span className="font-medium text-slate-800">
+                                      {e.text}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="italic text-slate-400">
+                                Tidak ada aktivitas
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="lg:col-span-2 space-y-4">
+                <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+                  <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2 mb-3">
+                    Tren Kehadiran 7 Hari Terakhir
+                  </h3>
+                  <div className="flex items-end justify-between gap-1.5 h-24">
+                    {attendanceTrend.days.map((d) => (
+                      <div
+                        key={d.day}
+                        className="flex-1 h-full flex flex-col justify-end items-center gap-1"
+                        title={`${d.label} ${activePeriodShort}: ${d.workCount} bekerja, ${d.offCount} libur/off, ${d.leaveCount} cuti/sakit`}
+                      >
+                        <div
+                          className={`w-full flex flex-col justify-end rounded-sm overflow-hidden ${
+                            d.isSelected ? 'ring-2 ring-indigo-500' : ''
+                          }`}
+                          style={{ height: '100%' }}
+                        >
+                          {d.leaveCount > 0 && (
+                            <div
+                              className="w-full bg-rose-400"
+                              style={{ height: `${(d.leaveCount / attendanceTrend.maxTotal) * 100}%` }}
+                            />
+                          )}
+                          {d.offCount > 0 && (
+                            <div
+                              className="w-full bg-slate-300"
+                              style={{ height: `${(d.offCount / attendanceTrend.maxTotal) * 100}%` }}
+                            />
+                          )}
+                          {d.workCount > 0 && (
+                            <div
+                              className="w-full bg-indigo-400"
+                              style={{ height: `${(d.workCount / attendanceTrend.maxTotal) * 100}%` }}
+                            />
+                          )}
+                        </div>
+                        <span className={`text-[9px] font-semibold ${d.isSelected ? 'text-indigo-600' : 'text-slate-400'}`}>
+                          {d.label}
+                        </span>
+                      </div>
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+                  <div className="flex items-center gap-3 mt-3 pt-2 border-t border-slate-100 text-[10px] text-slate-500">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-sm bg-indigo-400 inline-block" /> Bekerja
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-sm bg-slate-300 inline-block" /> Libur/Off
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-sm bg-rose-400 inline-block" /> Cuti/Sakit
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+                  <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2 mb-2.5">
+                    Catatan Harian
+                  </h3>
+                  <textarea
+                    value={dailyNote}
+                    onChange={(e) => handleDailyNoteChange(e.target.value)}
+                    placeholder="Tulis catatan atau pengumuman untuk tanggal ini (mis. maintenance server, info penting tim)..."
+                    rows={4}
+                    className="w-full text-xs border border-slate-200 rounded-lg p-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-1.5">
+                    Catatan tersimpan otomatis di browser ini untuk tanggal {selectedDailyDate} {activePeriodShort}.
+                  </p>
+                </div>
               </div>
             </div>
 
