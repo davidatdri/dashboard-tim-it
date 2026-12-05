@@ -994,6 +994,7 @@ function DashboardApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [projectCategoryFilter, setProjectCategoryFilter] = useState('ALL');
+  const [showAllCutiSakit, setShowAllCutiSakit] = useState(false);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -1153,6 +1154,8 @@ function DashboardApp() {
 
     // Daftar nama anggota yang ada Cuti/Sakit bulan ini, untuk ditampilkan di
     // card "Cuti & Sakit Bulan Ini" (bukan cuma angka total tanpa konteks).
+    // Diurutkan supaya anggota yang Sakit didahulukan (info yang lebih perlu
+    // diperhatikan), baru diikuti berdasarkan jumlah hari terbanyak.
     const cutiSakitDetail = memberStats
       .filter((m) => (m.catBreakdown.CT || 0) > 0 || (m.catBreakdown.SK || 0) > 0)
       .map((m) => ({
@@ -1160,7 +1163,10 @@ function DashboardApp() {
         cuti: m.catBreakdown.CT || 0,
         sakit: m.catBreakdown.SK || 0
       }))
-      .sort((a, b) => b.cuti + b.sakit - (a.cuti + a.sakit));
+      .sort((a, b) => {
+        if (a.sakit > 0 !== b.sakit > 0) return a.sakit > 0 ? -1 : 1;
+        return b.sakit - a.sakit || b.cuti - a.cuti;
+      });
 
     return {
       totalWorkSlots,
@@ -2050,31 +2056,53 @@ function DashboardApp() {
               </p>
               {analytics.cutiSakitDetail.length > 0 && (
                 <div
-                  className="mt-2 flex flex-wrap gap-1"
+                  className="mt-2 flex flex-wrap items-center gap-1"
                   title={analytics.cutiSakitDetail
                     .map((m) => {
                       const parts = [];
-                      if (m.cuti) parts.push(`${m.cuti} Cuti`);
                       if (m.sakit) parts.push(`${m.sakit} Sakit`);
+                      if (m.cuti) parts.push(`${m.cuti} Cuti`);
                       return `${m.name}: ${parts.join(', ')}`;
                     })
                     .join('\n')}
                 >
-                  {analytics.cutiSakitDetail.slice(0, 3).map((m) => (
-                    <span
-                      key={m.name}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[10px] font-medium"
-                    >
-                      {m.name}
-                      <span className="text-rose-400">
-                        ({m.cuti + m.sakit})
+                  {(showAllCutiSakit
+                    ? analytics.cutiSakitDetail
+                    : analytics.cutiSakitDetail.slice(0, 3)
+                  ).map((m) => {
+                    const isSakit = m.sakit > 0;
+                    const countLabel =
+                      m.sakit > 0 && m.cuti > 0
+                        ? `${m.sakit}S·${m.cuti}C`
+                        : m.sakit > 0
+                        ? `${m.sakit}`
+                        : `${m.cuti}`;
+                    return (
+                      <span
+                        key={m.name}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium ${
+                          isSakit
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'bg-emerald-50 text-emerald-700'
+                        }`}
+                      >
+                        {m.name}
+                        <span className={isSakit ? 'text-rose-400' : 'text-emerald-400'}>
+                          ({countLabel})
+                        </span>
                       </span>
-                    </span>
-                  ))}
+                    );
+                  })}
                   {analytics.cutiSakitDetail.length > 3 && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium">
-                      +{analytics.cutiSakitDetail.length - 3} lainnya
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllCutiSakit((prev) => !prev)}
+                      className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium hover:bg-slate-200 transition cursor-pointer"
+                    >
+                      {showAllCutiSakit
+                        ? 'Sembunyikan'
+                        : `+${analytics.cutiSakitDetail.length - 3} lainnya`}
+                    </button>
                   )}
                 </div>
               )}
