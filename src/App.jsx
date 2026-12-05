@@ -993,6 +993,7 @@ function DashboardApp() {
   const [selectedAnnualYear, setSelectedAnnualYear] = useState(2026);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [projectCategoryFilter, setProjectCategoryFilter] = useState('ALL');
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -1109,13 +1110,23 @@ function DashboardApp() {
       (a, b) => b.totalSlotItems - a.totalSlotItems
     )[0];
 
+    // Dipakai untuk menandai status proyek (Berjalan/Selesai) berdasarkan
+    // apakah hari terakhirnya sudah lewat tanggal hari ini atau belum.
+    const todayForStatus = new Date();
+    todayForStatus.setHours(0, 0, 0, 0);
+
     const projectsList = Array.from(storeProjectsMap.values())
       .map((p) => {
         const sortedDays = Array.from(p.days).sort((a, b) => a - b);
+        const lastDay = sortedDays[sortedDays.length - 1];
+        const lastDayDate = new Date(selectedPeriod.year, selectedPeriod.month, lastDay);
+        lastDayDate.setHours(0, 0, 0, 0);
+        const status = lastDayDate < todayForStatus ? 'Selesai' : 'Berjalan';
         return {
           ...p,
           pics: Array.from(p.pics),
           days: sortedDays,
+          status,
           dateRange:
             sortedDays.length === 1
               ? `${sortedDays[0]} ${activePeriodShort}`
@@ -1164,7 +1175,7 @@ function DashboardApp() {
       avgSlotItemsPerMember,
       cutiSakitDetail
     };
-  }, [teamData, periodDays, activePeriodShort]);
+  }, [teamData, periodDays, activePeriodShort, selectedPeriod]);
 
   // Perbandingan Total Man-Days vs periode sebelumnya (kalau datanya ada).
   // Libur/Off/Cuti dikecualikan, konsisten dengan definisi totalWorkSlots di atas.
@@ -2731,7 +2742,8 @@ function DashboardApp() {
                     Beban Kerja per Anggota — {activePeriodLabel}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Kategori Libur (LB) dikecualikan dari perhitungan beban kerja & rekap kategori
+                    Libur (LB), Off, dan Cuti dikecualikan dari perhitungan beban kerja ini —
+                    garis putus-putus menandai rata-rata tim ({analytics.avgSlotItemsPerMember} slot)
                   </p>
                 </div>
 
@@ -2744,6 +2756,15 @@ function DashboardApp() {
                         ...analytics.memberStats.map((x) => x.totalSlotItems)
                       );
                       const pct = Math.round((st.totalSlotItems / maxItems) * 100);
+                      const avgPct = Math.min(
+                        100,
+                        Math.round((analytics.avgSlotItemsPerMember / maxItems) * 100)
+                      );
+                      const isIdle = st.totalSlotItems === 0;
+                      const isOverload =
+                        !isIdle &&
+                        analytics.avgSlotItemsPerMember > 0 &&
+                        st.totalSlotItems > analytics.avgSlotItemsPerMember * 1.3;
                       return (
                         <div key={st.id} className="space-y-1">
                           <div className="flex items-center justify-between text-xs">
@@ -2752,15 +2773,40 @@ function DashboardApp() {
                               <span className="font-normal text-slate-400">
                                 ({st.role})
                               </span>
+                              {isIdle && (
+                                <span className="ml-1.5 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold align-middle">
+                                  Belum ada jadwal
+                                </span>
+                              )}
+                              {isOverload && (
+                                <span className="ml-1.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 text-[10px] font-semibold align-middle">
+                                  Overload
+                                </span>
+                              )}
                             </span>
-                            <span className="font-bold text-indigo-700">
+                            <span
+                              className={`font-bold ${
+                                isOverload ? 'text-rose-700' : 'text-indigo-700'
+                              }`}
+                            >
                               {st.totalSlotItems} slot · {st.workDays} hr kerja
                             </span>
                           </div>
-                          <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div className="relative w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                             <div
                               style={{ width: `${pct}%` }}
-                              className="h-full bg-indigo-600 rounded-full transition-all"
+                              className={`h-full rounded-full transition-all ${
+                                isIdle
+                                  ? 'bg-slate-300'
+                                  : isOverload
+                                  ? 'bg-rose-500'
+                                  : 'bg-indigo-600'
+                              }`}
+                            />
+                            <div
+                              style={{ left: `${avgPct}%` }}
+                              title={`Rata-rata tim: ${analytics.avgSlotItemsPerMember} slot`}
+                              className="absolute top-0 bottom-0 w-px bg-slate-500/70 border-l border-dashed border-slate-500/70"
                             />
                           </div>
                         </div>
@@ -2777,70 +2823,116 @@ function DashboardApp() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {Object.values(CATEGORIES)
                       .filter((c) => c.code !== 'LB')
-                      .map((cat) => (
-                        <div
-                          key={cat.code}
-                          style={{
-                            backgroundColor: cat.bg,
-                            color: cat.text,
-                            borderColor: cat.border
-                          }}
-                          className="p-2.5 rounded-lg border flex items-center justify-between"
-                        >
-                          <div className="min-w-0">
-                            <div className="text-[11px] font-bold">{cat.code}</div>
-                            <div className="text-[10px] truncate opacity-85">
-                              {cat.label}
+                      .map((cat) => {
+                        const count = analytics.categoryCounts[cat.code] || 0;
+                        const totalNonLibur = Object.values(CATEGORIES)
+                          .filter((c) => c.code !== 'LB')
+                          .reduce((sum, c) => sum + (analytics.categoryCounts[c.code] || 0), 0);
+                        const pct = totalNonLibur > 0 ? Math.round((count / totalNonLibur) * 100) : 0;
+                        return (
+                          <div
+                            key={cat.code}
+                            style={{
+                              backgroundColor: cat.bg,
+                              color: cat.text,
+                              borderColor: cat.border
+                            }}
+                            className="p-2.5 rounded-lg border flex items-center justify-between"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-[11px] font-bold">{cat.code}</div>
+                              <div className="text-[10px] truncate opacity-85">
+                                {cat.label}
+                              </div>
+                            </div>
+                            <div className="text-right ml-2 shrink-0">
+                              <div className="text-sm font-extrabold">{count}</div>
+                              <div className="text-[9px] opacity-70 font-medium">{pct}%</div>
                             </div>
                           </div>
-                          <span className="text-sm font-extrabold ml-2">
-                            {analytics.categoryCounts[cat.code] || 0}
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                   </div>
                 </div>
 
                 <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
-                  <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
-                    Proyek Toko & Task Aktif ({analytics.projectsList.length})
-                  </h3>
-                  {analytics.projectsList.length > 0 ? (
-                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-                      {analytics.projectsList.map((proj) => {
-                        const cMeta = CATEGORIES[proj.category] || CATEGORIES.TK;
-                        return (
-                          <div
-                            key={proj.key}
-                            className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 flex items-center justify-between gap-2 text-xs"
-                          >
-                            <div className="min-w-0">
-                              <div className="font-bold text-slate-900 truncate">
-                                {proj.name}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Proyek Toko & Task Aktif ({analytics.projectsList.length})
+                    </h3>
+                    <select
+                      value={projectCategoryFilter}
+                      onChange={(e) => setProjectCategoryFilter(e.target.value)}
+                      className="px-2 py-1 text-[11px] font-medium border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      <option value="ALL">Semua Kategori</option>
+                      {['OS', 'RS', 'RJ', 'CS', 'TK'].map((code) => (
+                        <option key={code} value={code}>
+                          {CATEGORIES[code].label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {(() => {
+                    const filteredProjects =
+                      projectCategoryFilter === 'ALL'
+                        ? analytics.projectsList
+                        : analytics.projectsList.filter(
+                            (p) => p.category === projectCategoryFilter
+                          );
+                    if (filteredProjects.length === 0) {
+                      return (
+                        <p className="text-xs text-slate-400 italic">
+                          {analytics.projectsList.length === 0
+                            ? 'Belum ada proyek toko tercatat pada periode ini.'
+                            : 'Tidak ada proyek yang cocok dengan filter kategori ini.'}
+                        </p>
+                      );
+                    }
+                    return (
+                      <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                        {filteredProjects.map((proj) => {
+                          const cMeta = CATEGORIES[proj.category] || CATEGORIES.TK;
+                          return (
+                            <div
+                              key={proj.key}
+                              className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 flex items-center justify-between gap-2 text-xs"
+                            >
+                              <div className="min-w-0">
+                                <div className="font-bold text-slate-900 truncate">
+                                  {proj.name}
+                                </div>
+                                <div className="text-[11px] text-slate-500">
+                                  PIC: {proj.pics.join(', ')} · {proj.dateRange}
+                                </div>
                               </div>
-                              <div className="text-[11px] text-slate-500">
-                                PIC: {proj.pics.join(', ')} · {proj.dateRange}
+                              <div className="flex flex-col items-end gap-1 shrink-0">
+                                <span
+                                  style={{
+                                    backgroundColor: cMeta.bg,
+                                    color: cMeta.text,
+                                    borderColor: cMeta.border
+                                  }}
+                                  className="px-2 py-0.5 rounded text-[10px] font-bold border"
+                                >
+                                  {cMeta.code}
+                                </span>
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-semibold ${
+                                    proj.status === 'Selesai'
+                                      ? 'bg-slate-100 text-slate-500'
+                                      : 'bg-emerald-50 text-emerald-700'
+                                  }`}
+                                >
+                                  {proj.status}
+                                </span>
                               </div>
                             </div>
-                            <span
-                              style={{
-                                backgroundColor: cMeta.bg,
-                                color: cMeta.text,
-                                borderColor: cMeta.border
-                              }}
-                              className="px-2 py-0.5 rounded text-[10px] font-bold border shrink-0"
-                            >
-                              {cMeta.code}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-slate-400 italic">
-                      Belum ada proyek toko tercatat pada periode ini.
-                    </p>
-                  )}
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
