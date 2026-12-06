@@ -653,7 +653,7 @@ const CATEGORIES = {
 // -- sengaja TIDAK ditulis ke data slot asli, supaya tidak ikut terhitung ke
 // Beban Kerja / Total Hari Kerja di Ringkasan maupun Laporan Tahunan.
 const DEFAULT_JOBDESK_BY_NAME = {
-  Biki: 'Koordinasi Project Phoenix & Monitoring Chatwoot',
+  Biki: 'Koordinasi Project & Monitoring Chatwoot',
   'Dian Adi': 'Monitoring Operasional & Koordinasi Event',
   Zacky: 'Koordinasi & Monitoring DC Nasional',
   Wisely: 'Monitoring Maintenance Store & Helpdesk Ticket'
