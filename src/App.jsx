@@ -635,7 +635,28 @@ const CATEGORIES = {
     border: '#FCA5A5',
     dot: '#EF4444',
     keywords: ['off']
+  },
+  MK: {
+    code: 'MK',
+    label: 'Monitoring & Koordinasi',
+    bg: '#CCFBF1',
+    text: '#115E59',
+    border: '#5EEAD4',
+    dot: '#14B8A6',
+    keywords: ['monitoring & koordinasi', 'monitoring dan koordinasi']
   }
+};
+
+// Jobdesk default (baseline monitoring & koordinasi) untuk Asst Manager yang
+// job utamanya bukan tugas operasional harian seperti OS/RS/CS/TK. Dipakai
+// HANYA untuk tampilan (Laporan Harian) saat slot mereka kosong di hari kerja
+// -- sengaja TIDAK ditulis ke data slot asli, supaya tidak ikut terhitung ke
+// Beban Kerja / Total Hari Kerja di Ringkasan maupun Laporan Tahunan.
+const DEFAULT_JOBDESK_BY_NAME = {
+  Biki: 'Koordinasi Project Phoenix & Monitoring Chatwoot',
+  'Dian Adi': 'Monitoring Operasional & Koordinasi Event',
+  Zacky: 'Koordinasi & Monitoring DC Nasional',
+  Wisely: 'Monitoring Maintenance Store & Helpdesk Ticket'
 };
 
 function detectCategory(activityText) {
@@ -1250,6 +1271,23 @@ function DashboardApp() {
           entries.push({ slot: s, text: val, cat, meta: CATEGORIES[cat] || CATEGORIES.TK });
         }
       }
+
+      // Kalau slot kosong (belum ada tugas spesifik diketik) dan anggota ini
+      // punya jobdesk default (mis. Asst Manager yang kerjanya monitoring &
+      // koordinasi harian), tampilkan itu sebagai aktivitas default -- murni
+      // tampilan saja, tidak ditulis ke data slot, jadi tidak ikut terhitung
+      // di Beban Kerja / Total Hari Kerja.
+      const defaultJobdesk = DEFAULT_JOBDESK_BY_NAME[member.name];
+      if (entries.length === 0 && defaultJobdesk) {
+        entries.push({
+          slot: null,
+          text: defaultJobdesk,
+          cat: 'MK',
+          meta: CATEGORIES.MK,
+          isDefault: true
+        });
+      }
+
       const hasActivity = entries.length > 0;
       const primaryCat = hasActivity ? entries[0].cat : null;
       const group = !hasActivity
