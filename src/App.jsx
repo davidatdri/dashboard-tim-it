@@ -212,6 +212,16 @@ const Copy = (p) => (
   </IconSvg>
 );
 
+const Grid3x3 = (p) => (
+  <IconSvg {...p}>
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M3 9h18" />
+    <path d="M3 15h18" />
+    <path d="M9 3v18" />
+    <path d="M15 3v18" />
+  </IconSvg>
+);
+
 // ============================================================================
 // KONFIGURASI SUPABASE REST HELPER (TANPA DEPENDENSI BUNDLER EKSTERNAL)
 // ============================================================================
@@ -645,6 +655,26 @@ const CATEGORIES = {
     dot: '#8B5CF6',
     keywords: ['monitoring & koordinasi', 'monitoring dan koordinasi']
   }
+};
+
+// Nama kategori "penuh" versi ringkas, khusus untuk Tampilan Penuh Bulanan --
+// CATEGORIES.label dipakai di tempat lain (tooltip, filter dropdown) karena
+// perlu keterangan detail, tapi di tabel 1-bulan-penuh kolomnya sempit jadi
+// pakai versi tanpa keterangan dalam kurung supaya tetap terbaca di font kecil.
+const CATEGORY_FULL_DISPLAY = {
+  OS: 'Opening Store',
+  RS: 'Receiving Store',
+  RJ: 'Relokasi/Rejuvinate',
+  CS: 'Closing Store',
+  TK: 'Task',
+  DP: 'Duty Pagi',
+  DS: 'Duty Siang',
+  DC: 'Duty Chat',
+  CT: 'Cuti',
+  SK: 'Sakit',
+  LB: 'Libur',
+  OF: 'Off',
+  MK: 'Monitoring & Koordinasi'
 };
 
 // Jobdesk default (baseline monitoring & koordinasi) untuk Asst Manager yang
@@ -1392,6 +1422,28 @@ function DashboardApp() {
     const maxTotal = Math.max(1, ...days.map((d) => d.total));
     return { days, maxTotal };
   }, [teamData, periodDays, dailyReport.dayNum]);
+
+  // Tampilan Penuh Bulanan: 1 tabel besar, semua anggota x semua tanggal
+  // (tgl 1 s.d. akhir bulan) dalam satu halaman, dengan nama kategori LENGKAP
+  // (bukan singkatan 2-huruf) di tiap sel -- untuk kebutuhan cetak/screenshot.
+  const fullMonthView = useMemo(() => {
+    return teamData.map((member) => {
+      const defaultJobdesk = DEFAULT_JOBDESK_BY_NAME[member.name];
+      const days = periodDays.map((d) => {
+        const entries = [];
+        for (let s = 1; s <= 5; s++) {
+          const val = (member.slots[s]?.[d.day] || '').trim();
+          if (val) {
+            const cat = detectCategory(val);
+            entries.push({ slot: s, text: val, cat, meta: CATEGORIES[cat] || CATEGORIES.TK });
+          }
+        }
+        const showDefaultJobdesk = entries.length === 0 && !!defaultJobdesk;
+        return { dayMeta: d, entries, showDefaultJobdesk };
+      });
+      return { member, days };
+    });
+  }, [teamData, periodDays]);
 
   const dailyNoteKey = `dailyNote_${selectedPeriod.year}-${selectedPeriod.month}-${dailyReport.dayNum}`;
 
@@ -2326,6 +2378,7 @@ function DashboardApp() {
             {[
               { id: 'matrix', label: 'Matriks & Timeline', IconComp: Calendar },
               { id: 'daily', label: 'Laporan Harian (Roster)', IconComp: UserCheck },
+              { id: 'fullview', label: 'Tampilan Penuh Bulanan', IconComp: Grid3x3 },
               { id: 'analytics', label: 'Ringkasan & Beban Kerja', IconComp: BarChart3 },
               { id: 'annual', label: 'Laporan Tahunan', IconComp: FileSpreadsheet },
               ...(isAdmin
@@ -3044,6 +3097,130 @@ function DashboardApp() {
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'fullview' && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-800">
+                    Tampilan Penuh Bulanan — {activePeriodLabel}
+                  </h2>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Semua {fullMonthView.length} anggota tim × tanggal 1–{periodDays.length} dalam satu
+                    tabel, nama kategori ditulis lengkap (bukan singkatan). Scroll horizontal untuk
+                    melihat tanggal selanjutnya, atau cetak (landscape) untuk hasil 1 halaman.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition self-start sm:self-auto"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Cetak / Export PDF
+                </button>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                {Object.entries(CATEGORIES).map(([code, meta]) => (
+                  <span
+                    key={code}
+                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold"
+                    style={{ backgroundColor: meta.bg, color: meta.text, border: `1px solid ${meta.border}` }}
+                  >
+                    {CATEGORY_FULL_DISPLAY[code] || meta.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-x-auto">
+              <table className="border-collapse table-fixed" style={{ minWidth: `${140 + periodDays.length * 58}px` }}>
+                <colgroup>
+                  <col style={{ width: '140px' }} />
+                  {periodDays.map((d) => (
+                    <col key={d.day} style={{ width: '58px' }} />
+                  ))}
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th className="sticky left-0 top-0 z-30 bg-slate-800 text-white text-left px-2 py-1.5 text-[10px] font-bold border-r border-slate-600">
+                      Nama / Tanggal
+                    </th>
+                    {periodDays.map((d) => (
+                      <th
+                        key={d.day}
+                        className={`sticky top-0 z-20 text-center px-0.5 py-1 border-r border-slate-200 leading-tight ${
+                          d.isHoliday
+                            ? 'bg-rose-100 text-rose-700'
+                            : d.isWeekend
+                            ? 'bg-slate-200 text-slate-600'
+                            : 'bg-slate-700 text-white'
+                        }`}
+                        title={d.isHoliday ? d.holidayName : undefined}
+                      >
+                        <div className="text-[10px] font-bold">{d.day}</div>
+                        <div className="text-[7px] font-medium opacity-80">{d.dayShort}</div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {fullMonthView.map((row, idx) => (
+                    <tr key={row.member.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
+                      <td className="sticky left-0 z-10 bg-inherit px-2 py-1 border-r border-b border-slate-200 align-top">
+                        <div className="text-[10px] font-bold text-slate-800 leading-tight">
+                          {row.member.name}
+                        </div>
+                        <div className="text-[8px] text-slate-400 leading-tight truncate" title={row.member.role}>
+                          {row.member.role}
+                        </div>
+                      </td>
+                      {row.days.map((d) => (
+                        <td
+                          key={d.dayMeta.day}
+                          className={`align-top px-0.5 py-0.5 border-r border-b border-slate-100 ${
+                            d.dayMeta.isHoliday
+                              ? 'bg-rose-50/50'
+                              : d.dayMeta.isWeekend
+                              ? 'bg-slate-50'
+                              : ''
+                          }`}
+                        >
+                          {d.entries.length > 0 ? (
+                            <div className="flex flex-col gap-0.5">
+                              {d.entries.map((e, i) => (
+                                <div
+                                  key={i}
+                                  className="px-0.5 py-0.5 rounded text-[7px] font-semibold leading-tight text-center break-words"
+                                  style={{ backgroundColor: e.meta.bg, color: e.meta.text }}
+                                  title={e.text}
+                                >
+                                  {CATEGORY_FULL_DISPLAY[e.cat] || e.meta.label}
+                                </div>
+                              ))}
+                            </div>
+                          ) : d.showDefaultJobdesk ? (
+                            <div
+                              className="px-0.5 py-0.5 rounded text-[7px] font-semibold leading-tight text-center break-words opacity-80"
+                              style={{ backgroundColor: CATEGORIES.MK.bg, color: CATEGORIES.MK.text }}
+                              title={DEFAULT_JOBDESK_BY_NAME[row.member.name]}
+                            >
+                              {CATEGORY_FULL_DISPLAY.MK}
+                            </div>
+                          ) : (
+                            <div className="text-center text-slate-300 text-[9px]">·</div>
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         )}
