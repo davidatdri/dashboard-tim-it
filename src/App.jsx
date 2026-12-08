@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 
 // ============================================================================
 // HELPER IKON SVG RINGAN (TANPA DEPENDENSI EKSTERNAL)
@@ -219,6 +219,15 @@ const Grid3x3 = (p) => (
     <path d="M3 15h18" />
     <path d="M9 3v18" />
     <path d="M15 3v18" />
+  </IconSvg>
+);
+
+const Maximize2 = (p) => (
+  <IconSvg {...p}>
+    <polyline points="15 3 21 3 21 9" />
+    <polyline points="9 21 3 21 3 15" />
+    <line x1="21" x2="14" y1="3" y2="10" />
+    <line x1="3" x2="10" y1="21" y2="14" />
   </IconSvg>
 );
 
@@ -1142,6 +1151,26 @@ function DashboardApp() {
   const [annualHideZeroCols, setAnnualHideZeroCols] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [fullViewSearchQuery, setFullViewSearchQuery] = useState('');
+  const [isFullViewFullscreen, setIsFullViewFullscreen] = useState(false);
+  const fullViewFullscreenRef = useRef(null);
+
+  // Sinkronkan state kalau user keluar fullscreen lewat ESC/tombol browser
+  // (bukan lewat tombol "Keluar Full Screen" kita), supaya overlay ikut tertutup.
+  // Hook ini HARUS dipanggil sebelum early-return login-gate di bawah supaya
+  // urutan pemanggilan hook tetap konsisten di setiap render (Rules of Hooks).
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        setIsFullViewFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+    };
+  }, []);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [projectCategoryFilter, setProjectCategoryFilter] = useState('ALL');
   const [projectPicFilter, setProjectPicFilter] = useState('ALL');
@@ -2298,6 +2327,149 @@ function DashboardApp() {
     );
   };
 
+  // Mode "Full Screen" (presentasi/slide show) untuk Tampilan Penuh Bulanan:
+  // minta browser masuk Fullscreen API beneran (kalau didukung), overlay-nya
+  // sendiri tetap tampil penuh layar (fixed inset-0) walau browser menolak
+  // (mis. Safari butuh gesture khusus), jadi pengalamannya tetap konsisten.
+  const enterFullViewFullscreen = async () => {
+    setIsFullViewFullscreen(true);
+    try {
+      const el = fullViewFullscreenRef.current;
+      if (el?.requestFullscreen) {
+        await el.requestFullscreen();
+      } else if (el?.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      }
+    } catch (err) {
+      // Browser menolak masuk fullscreen asli -- overlay CSS tetap jalan.
+    }
+  };
+
+  const exitFullViewFullscreen = () => {
+    setIsFullViewFullscreen(false);
+    try {
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else if (document.webkitFullscreenElement) {
+        document.webkitExitFullscreen();
+      }
+    } catch (err) {
+      // abaikan -- state overlay sudah di-set false di atas
+    }
+  };
+
+  // Isi tabel Tampilan Penuh Bulanan (legenda + tabel), dipakai baik di
+  // tampilan biasa (di dalam halaman) maupun di overlay Full Screen --
+  // supaya tidak ada duplikasi markup yang bisa saling berbeda.
+  const renderFullViewTable = () => (
+    <>
+      <div className="bg-white rounded-xl border border-slate-200 p-3 shadow-2xs print:border-0 print:shadow-none print:p-0">
+        <p className="hidden print:block text-sm font-bold text-slate-800 mb-1.5">
+          Tampilan Penuh Bulanan — {activePeriodLabel}
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {Object.entries(CATEGORIES).map(([code, meta]) => (
+            <span
+              key={code}
+              className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold"
+              style={{ backgroundColor: meta.bg, color: meta.text, border: `1px solid ${meta.border}` }}
+            >
+              {CATEGORY_FULL_DISPLAY[code] || meta.label}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {filteredFullMonthView.length === 0 ? (
+        <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-400 shadow-2xs">
+          Tidak ada anggota yang cocok dengan filter "{fullViewSearchQuery}".
+        </div>
+      ) : (
+        <div
+          className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-auto print:border-0 print:shadow-none print:overflow-visible"
+          style={{ maxHeight: isFullViewFullscreen ? 'calc(100vh - 110px)' : '75vh' }}
+        >
+          <table className="border-collapse table-fixed" style={{ minWidth: `${140 + periodDays.length * 58}px` }}>
+            <colgroup>
+              <col style={{ width: '140px' }} />
+              {periodDays.map((d) => (
+                <col key={d.day} style={{ width: '58px' }} />
+              ))}
+            </colgroup>
+            <thead>
+              <tr>
+                <th className="sticky left-0 top-0 z-30 bg-slate-800 text-white text-left px-2 py-1.5 text-[10px] font-bold border-r border-slate-600">
+                  Nama / Tanggal
+                </th>
+                {periodDays.map((d) => (
+                  <th
+                    key={d.day}
+                    className={`sticky top-0 z-20 text-center px-0.5 py-1 border-r border-slate-200 leading-tight ${
+                      d.isHoliday
+                        ? 'bg-rose-100 text-rose-700'
+                        : d.isWeekend
+                        ? 'bg-slate-200 text-slate-600'
+                        : 'bg-slate-700 text-white'
+                    }`}
+                    title={d.isHoliday ? d.holidayName : undefined}
+                  >
+                    <div className="text-[10px] font-bold">{d.day}</div>
+                    <div className="text-[7px] font-medium opacity-80">{d.dayShort}</div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredFullMonthView.map((row, idx) => (
+                <tr key={row.member.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
+                  <td className="sticky left-0 z-10 bg-inherit px-2 py-1 border-r border-b border-slate-200 align-top">
+                    <div className="text-[10px] font-bold text-slate-800 leading-tight">
+                      {row.member.name}
+                    </div>
+                    <div className="text-[8px] text-slate-400 leading-tight truncate" title={row.member.role}>
+                      {row.member.role}
+                    </div>
+                  </td>
+                  {row.days.map((d) => (
+                    <td
+                      key={d.dayMeta.day}
+                      className={`align-top px-0.5 py-0.5 border-r border-b border-slate-100 ${
+                        d.dayMeta.isHoliday
+                          ? 'bg-rose-50/50'
+                          : d.dayMeta.isWeekend
+                          ? 'bg-slate-50'
+                          : ''
+                      }`}
+                    >
+                      {d.entries.length > 0 ? (
+                        <div className="flex flex-col gap-0.5">
+                          {d.entries.map((e, i) => (
+                            <div
+                              key={i}
+                              className={`px-0.5 py-0.5 rounded text-[7px] font-semibold leading-tight text-center break-words ${
+                                e.isDefault ? 'opacity-80' : ''
+                              }`}
+                              style={{ backgroundColor: e.meta.bg, color: e.meta.text }}
+                              title={e.text}
+                            >
+                              {CATEGORY_FULL_DISPLAY[e.cat] || e.meta.label}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center text-slate-300 text-[9px]">·</div>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans">
       {toastMessage && (
@@ -3179,14 +3351,24 @@ function DashboardApp() {
                     dibekukan (freeze) saat discroll. Cetak/export hanya mengambil tabel ini saja.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition self-start sm:self-auto"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Cetak / Export PDF
-                </button>
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={enterFullViewFullscreen}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-700 transition"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5" />
+                    Full Screen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Cetak / Export PDF
+                  </button>
+                </div>
               </div>
 
               <div className="relative mt-3 max-w-xs">
@@ -3210,111 +3392,61 @@ function DashboardApp() {
             </div>
 
             <div id="fullview-print-area" className="space-y-3">
-              <div className="bg-white rounded-xl border border-slate-200 p-3 shadow-2xs print:border-0 print:shadow-none print:p-0">
-                <p className="hidden print:block text-sm font-bold text-slate-800 mb-1.5">
-                  Tampilan Penuh Bulanan — {activePeriodLabel}
-                </p>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {Object.entries(CATEGORIES).map(([code, meta]) => (
-                    <span
-                      key={code}
-                      className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold"
-                      style={{ backgroundColor: meta.bg, color: meta.text, border: `1px solid ${meta.border}` }}
-                    >
-                      {CATEGORY_FULL_DISPLAY[code] || meta.label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {filteredFullMonthView.length === 0 ? (
-                <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-400 shadow-2xs">
-                  Tidak ada anggota yang cocok dengan filter "{fullViewSearchQuery}".
-                </div>
-              ) : (
-                <div
-                  className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-auto print:border-0 print:shadow-none print:overflow-visible"
-                  style={{ maxHeight: '75vh' }}
-                >
-                  <table className="border-collapse table-fixed" style={{ minWidth: `${140 + periodDays.length * 58}px` }}>
-                    <colgroup>
-                      <col style={{ width: '140px' }} />
-                      {periodDays.map((d) => (
-                        <col key={d.day} style={{ width: '58px' }} />
-                      ))}
-                    </colgroup>
-                    <thead>
-                      <tr>
-                        <th className="sticky left-0 top-0 z-30 bg-slate-800 text-white text-left px-2 py-1.5 text-[10px] font-bold border-r border-slate-600">
-                          Nama / Tanggal
-                        </th>
-                        {periodDays.map((d) => (
-                          <th
-                            key={d.day}
-                            className={`sticky top-0 z-20 text-center px-0.5 py-1 border-r border-slate-200 leading-tight ${
-                              d.isHoliday
-                                ? 'bg-rose-100 text-rose-700'
-                                : d.isWeekend
-                                ? 'bg-slate-200 text-slate-600'
-                                : 'bg-slate-700 text-white'
-                            }`}
-                            title={d.isHoliday ? d.holidayName : undefined}
-                          >
-                            <div className="text-[10px] font-bold">{d.day}</div>
-                            <div className="text-[7px] font-medium opacity-80">{d.dayShort}</div>
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredFullMonthView.map((row, idx) => (
-                        <tr key={row.member.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
-                          <td className="sticky left-0 z-10 bg-inherit px-2 py-1 border-r border-b border-slate-200 align-top">
-                            <div className="text-[10px] font-bold text-slate-800 leading-tight">
-                              {row.member.name}
-                            </div>
-                            <div className="text-[8px] text-slate-400 leading-tight truncate" title={row.member.role}>
-                              {row.member.role}
-                            </div>
-                          </td>
-                          {row.days.map((d) => (
-                            <td
-                              key={d.dayMeta.day}
-                              className={`align-top px-0.5 py-0.5 border-r border-b border-slate-100 ${
-                                d.dayMeta.isHoliday
-                                  ? 'bg-rose-50/50'
-                                  : d.dayMeta.isWeekend
-                                  ? 'bg-slate-50'
-                                  : ''
-                              }`}
-                            >
-                              {d.entries.length > 0 ? (
-                                <div className="flex flex-col gap-0.5">
-                                  {d.entries.map((e, i) => (
-                                    <div
-                                      key={i}
-                                      className={`px-0.5 py-0.5 rounded text-[7px] font-semibold leading-tight text-center break-words ${
-                                        e.isDefault ? 'opacity-80' : ''
-                                      }`}
-                                      style={{ backgroundColor: e.meta.bg, color: e.meta.text }}
-                                      title={e.text}
-                                    >
-                                      {CATEGORY_FULL_DISPLAY[e.cat] || e.meta.label}
-                                    </div>
-                                  ))}
-                                </div>
-                              ) : (
-                                <div className="text-center text-slate-300 text-[9px]">·</div>
-                              )}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              {renderFullViewTable()}
             </div>
+          </div>
+        )}
+
+        {/* Overlay Full Screen (mode presentasi/slide show) Tampilan Penuh
+            Bulanan -- dirender di luar blok tab di atas supaya tetap muncul
+            walau activeTab berubah saat overlay terbuka (jaga-jaga), dan
+            supaya menutupi seluruh layar termasuk header & tab navigasi. */}
+        {isFullViewFullscreen && (
+          <div
+            ref={fullViewFullscreenRef}
+            className="fixed inset-0 z-[100] bg-slate-900 flex flex-col"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 bg-slate-800 text-white shrink-0">
+              <div>
+                <h2 className="text-sm font-bold">
+                  Tampilan Penuh Bulanan — {activePeriodLabel}
+                </h2>
+                <p className="text-[11px] text-slate-300">
+                  {filteredFullMonthView.length} dari {fullMonthView.length} anggota ditampilkan
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    autoFocus
+                    value={fullViewSearchQuery}
+                    onChange={(e) => setFullViewSearchQuery(e.target.value)}
+                    placeholder="Filter nama anggota..."
+                    className="pl-8 pr-7 py-1.5 text-xs bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 w-48 sm:w-64"
+                  />
+                  {fullViewSearchQuery && (
+                    <button
+                      onClick={() => setFullViewSearchQuery('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={exitFullViewFullscreen}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 transition shrink-0"
+                  title="Keluar dari mode Full Screen (atau tekan Esc)"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Keluar Full Screen
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-auto p-3">{renderFullViewTable()}</div>
           </div>
         )}
 
