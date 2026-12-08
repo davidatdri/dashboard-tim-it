@@ -576,10 +576,10 @@ const CATEGORIES = {
   DP: {
     code: 'DP',
     label: 'Duty Pagi',
-    bg: '#DBEAFE',
-    text: '#1E40AF',
-    border: '#93C5FD',
-    dot: '#3B82F6',
+    bg: '#CCFBF1',
+    text: '#115E59',
+    border: '#5EEAD4',
+    dot: '#14B8A6',
     keywords: ['duty pagi']
   },
   DS: {
@@ -639,10 +639,10 @@ const CATEGORIES = {
   MK: {
     code: 'MK',
     label: 'Monitoring & Koordinasi',
-    bg: '#CCFBF1',
-    text: '#115E59',
-    border: '#5EEAD4',
-    dot: '#14B8A6',
+    bg: '#EDE9FE',
+    text: '#5B21B6',
+    border: '#C4B5FD',
+    dot: '#8B5CF6',
     keywords: ['monitoring & koordinasi', 'monitoring dan koordinasi']
   }
 };
