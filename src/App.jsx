@@ -647,12 +647,16 @@ const CATEGORIES = {
     keywords: ['off']
   },
   MK: {
+    // Abu-abu "stone" (hangat) sengaja dipakai supaya beda dari abu-abu
+    // "slate" (dingin) yang dipakai untuk sel weekend/tanggal kosong di
+    // Matriks & Tampilan Penuh -- jadi MK tetap gampang dibedakan dari sel
+    // yang memang belum ada datanya sama sekali.
     code: 'MK',
     label: 'Monitoring & Koordinasi',
-    bg: '#EDE9FE',
-    text: '#5B21B6',
-    border: '#C4B5FD',
-    dot: '#8B5CF6',
+    bg: '#E7E5E4',
+    text: '#44403C',
+    border: '#D6D3D1',
+    dot: '#78716C',
     keywords: ['monitoring & koordinasi', 'monitoring dan koordinasi']
   }
 };
@@ -679,15 +683,24 @@ const CATEGORY_FULL_DISPLAY = {
 
 // Jobdesk default (baseline monitoring & koordinasi) untuk Asst Manager yang
 // job utamanya bukan tugas operasional harian seperti OS/RS/CS/TK. Dipakai
-// HANYA untuk tampilan (Laporan Harian) saat slot mereka kosong di hari kerja
-// -- sengaja TIDAK ditulis ke data slot asli, supaya tidak ikut terhitung ke
-// Beban Kerja / Total Hari Kerja di Ringkasan maupun Laporan Tahunan.
+// sebagai auto-fill slot 1 (kategori MK) saat slot mereka masih kosong di hari
+// kerja, mulai periode Des 2026 ke atas (lihat isPeriodOnOrAfterDec2026) --
+// dan ikut dihitung ke Beban Kerja / Total Hari Kerja, sama seperti kategori
+// operasional lainnya.
 const DEFAULT_JOBDESK_BY_NAME = {
   Biki: 'Koordinasi Project & Monitoring Chatwoot',
   'Dian Adi': 'Monitoring Operasional & Koordinasi Event',
   Zacky: 'Koordinasi & Monitoring DC Nasional',
   Wisely: 'Monitoring Maintenance Store & Helpdesk Ticket'
 };
+
+// Batas mulai berlakunya default otomatis MK di slot 1 (Desember 2026 = year
+// 2026, month index 11 karena month 0-based mengikuti Date/periode lainnya).
+// Periode sebelum ini (Okt/Nov 2026) TIDAK diubah, supaya histori lama tetap
+// seperti yang sudah tercatat.
+function isPeriodOnOrAfterDec2026(year, month) {
+  return year > 2026 || (year === 2026 && month >= 11);
+}
 
 function detectCategory(activityText) {
   if (!activityText || !activityText.trim()) return null;
@@ -698,6 +711,54 @@ function detectCategory(activityText) {
     }
   }
   return 'TK';
+}
+
+// Entri aktivitas EFEKTIF seorang anggota pada 1 hari tertentu: data yang
+// benar-benar diketik di slot 1-5, DITAMBAH default otomatis kalau semua slot
+// masih kosong --
+//   1) LB (Libur) untuk weekend/hari libur nasional -- berlaku untuk SEMUA
+//      anggota, di periode manapun.
+//   2) MK (Monitoring & Koordinasi) untuk Asst Manager tertentu di hari kerja
+//      biasa, HANYA mulai periode Des 2026 ke atas.
+// Dipakai sebagai sumber tunggal di semua tab (Ringkasan, Laporan Harian,
+// Matriks, Laporan Tahunan, Tampilan Penuh Bulanan) supaya definisi
+// "aktivitas hari itu" --termasuk utk Beban Kerja-- konsisten di seluruh app.
+function getEffectiveDayEntries(member, dayMeta, year, month) {
+  const entries = [];
+  if (!member || !dayMeta) return entries;
+
+  for (let s = 1; s <= 5; s++) {
+    const val = (member.slots?.[s]?.[dayMeta.day] || '').trim();
+    if (val) {
+      const cat = detectCategory(val);
+      entries.push({ slot: s, text: val, cat, meta: CATEGORIES[cat] || CATEGORIES.TK, isDefault: false });
+    }
+  }
+
+  if (entries.length === 0) {
+    if (dayMeta.isHoliday || dayMeta.isWeekend) {
+      entries.push({
+        slot: 1,
+        text: dayMeta.isHoliday ? dayMeta.holidayName : 'Libur Akhir Pekan',
+        cat: 'LB',
+        meta: CATEGORIES.LB,
+        isDefault: true
+      });
+    } else {
+      const defaultJobdesk = DEFAULT_JOBDESK_BY_NAME[member.name];
+      if (defaultJobdesk && isPeriodOnOrAfterDec2026(year, month)) {
+        entries.push({
+          slot: 1,
+          text: defaultJobdesk,
+          cat: 'MK',
+          meta: CATEGORIES.MK,
+          isDefault: true
+        });
+      }
+    }
+  }
+
+  return entries;
 }
 
 function buildInitialTeamDataForPeriod(year, month) {
@@ -1132,44 +1193,52 @@ function DashboardApp() {
       Object.keys(CATEGORIES).forEach((k) => (catBreakdown[k] = 0));
 
       for (let d = 1; d <= totalDaysInMonth; d++) {
-        const dayEntries = [];
-        for (let s = 1; s <= 5; s++) {
-          const val = member.slots[s]?.[d];
-          if (val && val.trim()) {
-            const cat = detectCategory(val);
-            dayEntries.push({ slot: s, text: val, cat });
-            categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
-            catBreakdown[cat] = (catBreakdown[cat] || 0) + 1;
+        const dayMeta = periodDays[d - 1];
+        // Entri EFEKTIF hari itu: data asli yang diketik, atau default otomatis
+        // (LB untuk weekend/libur nasional, MK untuk Asst Manager mulai Des 2026)
+        // kalau slotnya masih kosong -- supaya beban kerja & rekap kategori
+        // konsisten dengan yang tampil di Laporan Harian/Matriks/Tampilan Penuh.
+        const dayEntries = getEffectiveDayEntries(
+          member,
+          dayMeta,
+          selectedPeriod.year,
+          selectedPeriod.month
+        );
 
-            if (cat === 'LB') {
-              totalLiburSlots++;
-            } else if (cat === 'OF' || cat === 'CT') {
-              totalOffSlots++;
-            } else {
-              totalWorkSlots++;
-              totalSlotItems++;
-            }
+        dayEntries.forEach(({ cat, text, isDefault }) => {
+          categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+          catBreakdown[cat] = (catBreakdown[cat] || 0) + 1;
 
-            if (['OS', 'RS', 'RJ', 'CS', 'TK'].includes(cat)) {
-              const parts = val.split(':');
-              const projectName =
-                parts.length > 1 ? parts.slice(1).join(':').trim() : val.trim();
-              const key = `${cat}__${projectName.toLowerCase()}`;
-              if (!storeProjectsMap.has(key)) {
-                storeProjectsMap.set(key, {
-                  key,
-                  name: projectName,
-                  category: cat,
-                  pics: new Set(),
-                  days: new Set()
-                });
-              }
-              const proj = storeProjectsMap.get(key);
-              proj.pics.add(member.name);
-              proj.days.add(d);
-            }
+          if (cat === 'LB') {
+            totalLiburSlots++;
+          } else if (cat === 'OF' || cat === 'CT') {
+            totalOffSlots++;
+          } else {
+            totalWorkSlots++;
+            totalSlotItems++;
           }
-        }
+
+          // Entri default (hasil auto-fill, bukan ketikan asli) tidak dimasukkan
+          // ke daftar Proyek Toko & Task karena tidak punya nama proyek yang valid.
+          if (!isDefault && ['OS', 'RS', 'RJ', 'CS', 'TK'].includes(cat)) {
+            const parts = text.split(':');
+            const projectName =
+              parts.length > 1 ? parts.slice(1).join(':').trim() : text.trim();
+            const key = `${cat}__${projectName.toLowerCase()}`;
+            if (!storeProjectsMap.has(key)) {
+              storeProjectsMap.set(key, {
+                key,
+                name: projectName,
+                category: cat,
+                pics: new Set(),
+                days: new Set()
+              });
+            }
+            const proj = storeProjectsMap.get(key);
+            proj.pics.add(member.name);
+            proj.days.add(d);
+          }
+        });
 
         if (dayEntries.length > 0) {
           const hasWork = dayEntries.some(
@@ -1292,32 +1361,17 @@ function DashboardApp() {
       Math.max(Number(selectedDailyDate) || 1, 1),
       periodDays.length
     );
+    const dayMetaForEntries = periodDays[dayNum - 1];
 
     const rows = teamData.map((member) => {
-      const entries = [];
-      for (let s = 1; s <= 5; s++) {
-        const val = (member.slots[s]?.[dayNum] || '').trim();
-        if (val) {
-          const cat = detectCategory(val);
-          entries.push({ slot: s, text: val, cat, meta: CATEGORIES[cat] || CATEGORIES.TK });
-        }
-      }
-
-      // Kalau slot kosong (belum ada tugas spesifik diketik) dan anggota ini
-      // punya jobdesk default (mis. Asst Manager yang kerjanya monitoring &
-      // koordinasi harian), tampilkan itu sebagai aktivitas default -- murni
-      // tampilan saja, tidak ditulis ke data slot, jadi tidak ikut terhitung
-      // di Beban Kerja / Total Hari Kerja.
-      const defaultJobdesk = DEFAULT_JOBDESK_BY_NAME[member.name];
-      if (entries.length === 0 && defaultJobdesk) {
-        entries.push({
-          slot: null,
-          text: defaultJobdesk,
-          cat: 'MK',
-          meta: CATEGORIES.MK,
-          isDefault: true
-        });
-      }
+      // Entri EFEKTIF (ketikan asli, atau default otomatis LB/MK kalau kosong)
+      // -- sumber tunggal yang sama dipakai di semua tab lain.
+      const entries = getEffectiveDayEntries(
+        member,
+        dayMetaForEntries,
+        selectedPeriod.year,
+        selectedPeriod.month
+      );
 
       const hasActivity = entries.length > 0;
       const primaryCat = hasActivity ? entries[0].cat : null;
@@ -1365,7 +1419,7 @@ function DashboardApp() {
     // langsung menunjuk proyek yang relevan hari itu.
     const projectsToday = analytics.projectsList.filter((p) => p.days.includes(dayNum));
 
-    const dayMeta = periodDays[dayNum - 1];
+    const dayMeta = dayMetaForEntries;
     const now = new Date();
     const isToday =
       now.getFullYear() === selectedPeriod.year &&
@@ -1394,21 +1448,16 @@ function DashboardApp() {
       let workCount = 0;
       let offCount = 0; // Libur + Off
       let leaveCount = 0; // Cuti + Sakit
+      const dMeta = periodDays[d - 1];
       teamData.forEach((member) => {
-        let primaryCat = null;
-        for (let s = 1; s <= 5; s++) {
-          const val = (member.slots[s]?.[d] || '').trim();
-          if (val) {
-            primaryCat = detectCategory(val);
-            break;
-          }
-        }
-        if (!primaryCat) return;
+        if (!dMeta) return;
+        const entries = getEffectiveDayEntries(member, dMeta, selectedPeriod.year, selectedPeriod.month);
+        if (entries.length === 0) return;
+        const primaryCat = entries[0].cat;
         if (primaryCat === 'LB' || primaryCat === 'OF') offCount++;
         else if (primaryCat === 'CT' || primaryCat === 'SK') leaveCount++;
         else workCount++;
       });
-      const dMeta = periodDays[d - 1];
       days.push({
         day: d,
         label: dMeta ? dMeta.day : d,
@@ -1422,29 +1471,20 @@ function DashboardApp() {
     }
     const maxTotal = Math.max(1, ...days.map((d) => d.total));
     return { days, maxTotal };
-  }, [teamData, periodDays, dailyReport.dayNum]);
+  }, [teamData, periodDays, dailyReport.dayNum, selectedPeriod]);
 
   // Tampilan Penuh Bulanan: 1 tabel besar, semua anggota x semua tanggal
   // (tgl 1 s.d. akhir bulan) dalam satu halaman, dengan nama kategori LENGKAP
   // (bukan singkatan 2-huruf) di tiap sel -- untuk kebutuhan cetak/screenshot.
   const fullMonthView = useMemo(() => {
     return teamData.map((member) => {
-      const defaultJobdesk = DEFAULT_JOBDESK_BY_NAME[member.name];
       const days = periodDays.map((d) => {
-        const entries = [];
-        for (let s = 1; s <= 5; s++) {
-          const val = (member.slots[s]?.[d.day] || '').trim();
-          if (val) {
-            const cat = detectCategory(val);
-            entries.push({ slot: s, text: val, cat, meta: CATEGORIES[cat] || CATEGORIES.TK });
-          }
-        }
-        const showDefaultJobdesk = entries.length === 0 && !!defaultJobdesk;
-        return { dayMeta: d, entries, showDefaultJobdesk };
+        const entries = getEffectiveDayEntries(member, d, selectedPeriod.year, selectedPeriod.month);
+        return { dayMeta: d, entries };
       });
       return { member, days };
     });
-  }, [teamData, periodDays]);
+  }, [teamData, periodDays, selectedPeriod]);
 
   const filteredFullMonthView = useMemo(() => {
     const q = fullViewSearchQuery.trim().toLowerCase();
@@ -1539,17 +1579,19 @@ function DashboardApp() {
     const prevList = periodsData[prevKey];
     if (!prevList || prevList.length === 0) return null;
 
-    const prevDaysCount = buildMonthDays(prevDate.getFullYear(), prevDate.getMonth()).length;
+    const prevDays = buildMonthDays(prevDate.getFullYear(), prevDate.getMonth());
     let prevWorkSlots = 0;
     prevList.forEach((member) => {
-      for (let d = 1; d <= prevDaysCount; d++) {
-        for (let s = 1; s <= 5; s++) {
-          const val = member.slots[s]?.[d];
-          if (val && val.trim()) {
-            const cat = detectCategory(val);
-            if (cat !== 'LB' && cat !== 'OF' && cat !== 'CT') prevWorkSlots++;
-          }
-        }
+      for (let d = 1; d <= prevDays.length; d++) {
+        const effEntries = getEffectiveDayEntries(
+          member,
+          prevDays[d - 1],
+          prevDate.getFullYear(),
+          prevDate.getMonth()
+        );
+        effEntries.forEach(({ cat }) => {
+          if (cat !== 'LB' && cat !== 'OF' && cat !== 'CT') prevWorkSlots++;
+        });
       }
     });
 
@@ -1565,7 +1607,9 @@ function DashboardApp() {
   }, [periodsData, selectedPeriod, analytics.totalWorkSlots]);
 
   const annualReport = useMemo(() => {
-    const workloadCats = ['OS', 'RS', 'RJ', 'CS', 'TK', 'DP', 'DS', 'DC'];
+    // MK (Monitoring & Koordinasi) dihitung sebagai beban kerja mulai periode
+    // Des 2026 ke atas, konsisten dengan default otomatis slot 1 di tab lain.
+    const workloadCats = ['OS', 'RS', 'RJ', 'CS', 'TK', 'DP', 'DS', 'DC', 'MK'];
     const allCats = Object.keys(CATEGORIES);
     const otherCats = allCats.filter((c) => c !== 'LB');
     const totalDaysInSelectedYear =
@@ -1625,14 +1669,17 @@ function DashboardApp() {
         if (!memberRecord) return;
 
         for (let d = 1; d <= pDays.length; d++) {
-          const dayCatsPresent = new Set();
-          for (let s = 1; s <= 5; s++) {
-            const val = memberRecord.slots?.[s]?.[d];
-            if (val && val.trim()) {
-              const cat = detectCategory(val.trim());
-              if (cat) dayCatsPresent.add(cat);
-            }
-          }
+          const dayMeta = pDays[d - 1];
+          // Entri EFEKTIF (ketikan asli, atau default otomatis LB untuk
+          // weekend/libur nasional, MK untuk Asst Manager mulai Des 2026)
+          // supaya rekap tahunan konsisten dengan tab lain.
+          const effEntries = getEffectiveDayEntries(
+            memberRecord,
+            dayMeta,
+            Number(yStr),
+            Number(mStr) - 1
+          );
+          const dayCatsPresent = new Set(effEntries.map((e) => e.cat));
           dayCatsPresent.forEach((catCode) => {
             categoryDays[catCode] = (categoryDays[catCode] || 0) + 1;
           });
@@ -1743,7 +1790,6 @@ function DashboardApp() {
   }, [annualReport, annualHideZeroCols, annualSearchQuery, annualSortColumn, annualSortDirection]);
 
   const filteredTeam = useMemo(() => {
-    const totalDaysInMonth = periodDays.length;
     const q = searchQuery.toLowerCase().trim();
     return teamData.filter((member) => {
       const hasAnyActivity = Object.values(member.slots).some(
@@ -1756,16 +1802,22 @@ function DashboardApp() {
       let activityMatch = false;
       let categoryMatch = selectedCategory === 'ALL';
 
-      for (let s = 1; s <= 5; s++) {
-        for (let d = 1; d <= totalDaysInMonth; d++) {
-          const val = member.slots[s]?.[d];
-          if (val) {
-            if (q && val.toLowerCase().includes(q)) activityMatch = true;
-            if (selectedCategory !== 'ALL' && detectCategory(val) === selectedCategory) {
-              categoryMatch = true;
-            }
+      // Pakai entri EFEKTIF (termasuk default LB/MK) supaya filter kategori
+      // juga menemukan anggota yang MK/LB-nya murni hasil auto-fill, bukan
+      // cuma yang diketik manual.
+      for (let d = 1; d <= periodDays.length; d++) {
+        const effEntries = getEffectiveDayEntries(
+          member,
+          periodDays[d - 1],
+          selectedPeriod.year,
+          selectedPeriod.month
+        );
+        effEntries.forEach((e) => {
+          if (q && e.text.toLowerCase().includes(q)) activityMatch = true;
+          if (selectedCategory !== 'ALL' && e.cat === selectedCategory) {
+            categoryMatch = true;
           }
-        }
+        });
       }
 
       if (q && selectedCategory !== 'ALL') {
@@ -1774,7 +1826,7 @@ function DashboardApp() {
       if (q) return nameMatch || activityMatch;
       return categoryMatch;
     });
-  }, [teamData, searchQuery, selectedCategory, showEmptyMembers, periodDays]);
+  }, [teamData, searchQuery, selectedCategory, showEmptyMembers, periodDays, selectedPeriod]);
 
   const activeCellDetail = useMemo(() => {
     if (!selectedCell) return null;
@@ -2769,17 +2821,15 @@ function DashboardApp() {
                               </td>
 
                               {periodDays.map((d) => {
-                                const entries = [];
-                                for (let s = 1; s <= 5; s++) {
-                                  const val = member.slots[s]?.[d.day];
-                                  if (val && val.trim()) {
-                                    entries.push({
-                                      slot: s,
-                                      text: val,
-                                      cat: detectCategory(val)
-                                    });
-                                  }
-                                }
+                                // Entri EFEKTIF (ketikan asli, atau default otomatis LB
+                                // untuk weekend/libur nasional, MK untuk Asst Manager
+                                // mulai Des 2026) -- sumber tunggal dipakai di semua tab.
+                                const entries = getEffectiveDayEntries(
+                                  member,
+                                  d,
+                                  selectedPeriod.year,
+                                  selectedPeriod.month
+                                );
 
                                 const isSelected =
                                   selectedCell?.memberId === member.id &&
@@ -2790,32 +2840,21 @@ function DashboardApp() {
                                   entries.some((e) =>
                                     e.text.toLowerCase().includes(q)
                                   );
-                                const defaultJobdeskForFilter = DEFAULT_JOBDESK_BY_NAME[member.name];
                                 const matchesCat =
                                   selectedCategory !== 'ALL' &&
-                                  (entries.some((e) => e.cat === selectedCategory) ||
-                                    (selectedCategory === 'MK' &&
-                                      entries.length === 0 &&
-                                      !!defaultJobdeskForFilter));
+                                  entries.some((e) => e.cat === selectedCategory);
                                 const isDimmed =
                                   (q &&
                                     !matchesSearch &&
                                     !member.name.toLowerCase().includes(q)) ||
                                   (selectedCategory !== 'ALL' && !matchesCat);
 
-                                const primaryCat = entries[0]?.cat
-                                  ? CATEGORIES[entries[0].cat]
-                                  : null;
+                                const primaryCat = entries[0]?.meta || null;
                                 const combinedLabel = entries
                                   .map((e) => e.cat)
                                   .join('/');
-
-                                // Jobdesk default (Monitoring & Koordinasi) untuk Asst
-                                // Manager tertentu -- murni tampilan, sama seperti di
-                                // Laporan Harian, saat sel belum diisi tugas spesifik.
-                                const defaultJobdesk = defaultJobdeskForFilter;
-                                const showDefaultJobdesk = entries.length === 0 && !!defaultJobdesk;
-                                const cellCat = primaryCat || (showDefaultJobdesk ? CATEGORIES.MK : null);
+                                const isDefaultOnly =
+                                  entries.length > 0 && entries.every((e) => e.isDefault);
 
                                 return (
                                   <td
@@ -2826,17 +2865,17 @@ function DashboardApp() {
                                         day: d.day
                                       })
                                     }
-                                    title={showDefaultJobdesk ? defaultJobdesk : undefined}
+                                    title={isDefaultOnly ? entries[0].text : undefined}
                                     style={
-                                      cellCat
+                                      primaryCat
                                         ? {
-                                            backgroundColor: cellCat.bg,
-                                            color: cellCat.text
+                                            backgroundColor: primaryCat.bg,
+                                            color: primaryCat.text
                                           }
                                         : undefined
                                     }
                                     className={`px-1.5 py-1.5 text-center border-r border-slate-200/80 cursor-pointer select-none transition relative ${
-                                      !cellCat
+                                      !primaryCat
                                         ? d.isHoliday
                                           ? 'bg-rose-50/40'
                                           : d.isWeekend
@@ -2854,17 +2893,17 @@ function DashboardApp() {
                                     }`}
                                   >
                                     {entries.length > 0 ? (
-                                      <div className="font-bold text-[10px] leading-tight tracking-tight">
+                                      <div
+                                        className={`font-bold text-[10px] leading-tight tracking-tight ${
+                                          isDefaultOnly ? 'opacity-80' : ''
+                                        }`}
+                                      >
                                         {combinedLabel}
                                         {isWideColumnActive && entries.length > 1 && (
                                           <span className="ml-1 font-normal opacity-80">
                                             ({entries.length} task)
                                           </span>
                                         )}
-                                      </div>
-                                    ) : showDefaultJobdesk ? (
-                                      <div className="font-bold text-[10px] leading-tight tracking-tight opacity-80">
-                                        MK
                                       </div>
                                     ) : (
                                       <span className="text-slate-300 text-[10px]">·</span>
@@ -3254,21 +3293,15 @@ function DashboardApp() {
                                   {d.entries.map((e, i) => (
                                     <div
                                       key={i}
-                                      className="px-0.5 py-0.5 rounded text-[7px] font-semibold leading-tight text-center break-words"
+                                      className={`px-0.5 py-0.5 rounded text-[7px] font-semibold leading-tight text-center break-words ${
+                                        e.isDefault ? 'opacity-80' : ''
+                                      }`}
                                       style={{ backgroundColor: e.meta.bg, color: e.meta.text }}
                                       title={e.text}
                                     >
                                       {CATEGORY_FULL_DISPLAY[e.cat] || e.meta.label}
                                     </div>
                                   ))}
-                                </div>
-                              ) : d.showDefaultJobdesk ? (
-                                <div
-                                  className="px-0.5 py-0.5 rounded text-[7px] font-semibold leading-tight text-center break-words opacity-80"
-                                  style={{ backgroundColor: CATEGORIES.MK.bg, color: CATEGORIES.MK.text }}
-                                  title={DEFAULT_JOBDESK_BY_NAME[row.member.name]}
-                                >
-                                  {CATEGORY_FULL_DISPLAY.MK}
                                 </div>
                               ) : (
                                 <div className="text-center text-slate-300 text-[9px]">·</div>
