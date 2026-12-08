@@ -567,10 +567,10 @@ const CATEGORIES = {
   TK: {
     code: 'TK',
     label: 'Task',
-    bg: '#DCFCE7',
-    text: '#166534',
-    border: '#86EFAC',
-    dot: '#16A34A',
+    bg: '#BBF7D0',
+    text: '#14532D',
+    border: '#4ADE80',
+    dot: '#15803D',
     keywords: ['task']
   },
   DP: {
