@@ -2730,9 +2730,13 @@ function DashboardApp() {
                                   entries.some((e) =>
                                     e.text.toLowerCase().includes(q)
                                   );
+                                const defaultJobdeskForFilter = DEFAULT_JOBDESK_BY_NAME[member.name];
                                 const matchesCat =
                                   selectedCategory !== 'ALL' &&
-                                  entries.some((e) => e.cat === selectedCategory);
+                                  (entries.some((e) => e.cat === selectedCategory) ||
+                                    (selectedCategory === 'MK' &&
+                                      entries.length === 0 &&
+                                      !!defaultJobdeskForFilter));
                                 const isDimmed =
                                   (q &&
                                     !matchesSearch &&
@@ -2746,6 +2750,13 @@ function DashboardApp() {
                                   .map((e) => e.cat)
                                   .join('/');
 
+                                // Jobdesk default (Monitoring & Koordinasi) untuk Asst
+                                // Manager tertentu -- murni tampilan, sama seperti di
+                                // Laporan Harian, saat sel belum diisi tugas spesifik.
+                                const defaultJobdesk = defaultJobdeskForFilter;
+                                const showDefaultJobdesk = entries.length === 0 && !!defaultJobdesk;
+                                const cellCat = primaryCat || (showDefaultJobdesk ? CATEGORIES.MK : null);
+
                                 return (
                                   <td
                                     key={d.day}
@@ -2755,16 +2766,17 @@ function DashboardApp() {
                                         day: d.day
                                       })
                                     }
+                                    title={showDefaultJobdesk ? defaultJobdesk : undefined}
                                     style={
-                                      primaryCat
+                                      cellCat
                                         ? {
-                                            backgroundColor: primaryCat.bg,
-                                            color: primaryCat.text
+                                            backgroundColor: cellCat.bg,
+                                            color: cellCat.text
                                           }
                                         : undefined
                                     }
                                     className={`px-1.5 py-1.5 text-center border-r border-slate-200/80 cursor-pointer select-none transition relative ${
-                                      !primaryCat
+                                      !cellCat
                                         ? d.isHoliday
                                           ? 'bg-rose-50/40'
                                           : d.isWeekend
@@ -2789,6 +2801,10 @@ function DashboardApp() {
                                             ({entries.length} task)
                                           </span>
                                         )}
+                                      </div>
+                                    ) : showDefaultJobdesk ? (
+                                      <div className="font-bold text-[10px] leading-tight tracking-tight opacity-80">
+                                        MK
                                       </div>
                                     ) : (
                                       <span className="text-slate-300 text-[10px]">·</span>
