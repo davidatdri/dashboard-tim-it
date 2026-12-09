@@ -656,16 +656,14 @@ const CATEGORIES = {
     keywords: ['off']
   },
   MK: {
-    // Abu-abu "stone" (hangat) sengaja dipakai supaya beda dari abu-abu
-    // "slate" (dingin) yang dipakai untuk sel weekend/tanggal kosong di
-    // Matriks & Tampilan Penuh -- jadi MK tetap gampang dibedakan dari sel
-    // yang memang belum ada datanya sama sekali.
+    // Oranye muda -- dipilih supaya menonjol & khas (belum dipakai kategori
+    // manapun), setelah 2 opsi sebelumnya (ungu, lalu abu-abu) dirasa kurang.
     code: 'MK',
     label: 'Monitoring & Koordinasi',
-    bg: '#E7E5E4',
-    text: '#44403C',
-    border: '#D6D3D1',
-    dot: '#78716C',
+    bg: '#FFEDD5',
+    text: '#9A3412',
+    border: '#FDBA74',
+    dot: '#F97316',
     keywords: ['monitoring & koordinasi', 'monitoring dan koordinasi']
   }
 };
@@ -2358,6 +2356,51 @@ function DashboardApp() {
     }
   };
 
+  const escapeCsvValue = (val) => {
+    const str = String(val ?? '');
+    if (/["\n,]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  // Export CSV Tampilan Penuh Bulanan -- ikut filter nama yang sedang aktif
+  // (filteredFullMonthView). Kalau filter kosong, filteredFullMonthView ===
+  // fullMonthView, jadi otomatis export SEMUA anggota tim.
+  const handleExportFullViewCsv = () => {
+    const header = ['Nama', 'Role', ...periodDays.map((d) => `${d.day} ${d.dayShort}`)];
+    const lines = [header.map(escapeCsvValue).join(',')];
+
+    filteredFullMonthView.forEach((row) => {
+      const dayCells = row.days.map((d) => {
+        if (d.entries.length === 0) return '';
+        return d.entries.map((e) => CATEGORY_FULL_DISPLAY[e.cat] || e.meta.label).join(' | ');
+      });
+      lines.push([row.member.name, row.member.role, ...dayCells].map(escapeCsvValue).join(','));
+    });
+
+    // BOM di depan supaya Excel otomatis baca sebagai UTF-8 (bukan ANSI),
+    // penting karena ada karakter non-ASCII seperti "×" atau nama berakses.
+    const csvContent = '﻿' + lines.join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const filterSuffix = fullViewSearchQuery.trim()
+      ? `-filter-${fullViewSearchQuery.trim().replace(/\s+/g, '_')}`
+      : '';
+    a.href = url;
+    a.download = `Tampilan-Penuh-${activePeriodShort.replace(/\s+/g, '-')}${filterSuffix}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast(
+      fullViewSearchQuery.trim()
+        ? `CSV berhasil diexport (${filteredFullMonthView.length} anggota sesuai filter "${fullViewSearchQuery.trim()}").`
+        : `CSV berhasil diexport (semua ${filteredFullMonthView.length} anggota tim).`
+    );
+  };
+
   // Isi tabel Tampilan Penuh Bulanan (legenda + tabel), dipakai baik di
   // tampilan biasa (di dalam halaman) maupun di overlay Full Screen --
   // supaya tidak ada duplikasi markup yang bisa saling berbeda.
@@ -3351,7 +3394,7 @@ function DashboardApp() {
                     dibekukan (freeze) saat discroll. Cetak/export hanya mengambil tabel ini saja.
                   </p>
                 </div>
-                <div className="flex items-center gap-2 self-start sm:self-auto">
+                <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
                   <button
                     type="button"
                     onClick={enterFullViewFullscreen}
@@ -3359,6 +3402,19 @@ function DashboardApp() {
                   >
                     <Maximize2 className="w-3.5 h-3.5" />
                     Full Screen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportFullViewCsv}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition"
+                    title={
+                      fullViewSearchQuery.trim()
+                        ? `Export CSV hanya ${filteredFullMonthView.length} anggota sesuai filter`
+                        : 'Export CSV semua anggota tim'
+                    }
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    Export CSV
                   </button>
                   <button
                     type="button"
@@ -3371,23 +3427,46 @@ function DashboardApp() {
                 </div>
               </div>
 
-              <div className="relative mt-3 max-w-xs">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={fullViewSearchQuery}
-                  onChange={(e) => setFullViewSearchQuery(e.target.value)}
-                  placeholder="Filter nama anggota..."
-                  className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
-                />
-                {fullViewSearchQuery && (
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 mt-3">
+                <div className="relative max-w-xs flex-1">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={fullViewSearchQuery}
+                    onChange={(e) => setFullViewSearchQuery(e.target.value)}
+                    placeholder="Filter nama anggota..."
+                    className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                  />
+                  {fullViewSearchQuery && (
+                    <button
+                      onClick={() => setFullViewSearchQuery('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <div className="inline-flex items-center gap-1.5">
                   <button
-                    onClick={() => setFullViewSearchQuery('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    type="button"
+                    onClick={handlePrevMonth}
+                    className="p-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 transition"
+                    title="Bulan Sebelumnya"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
-                )}
+                  <span className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 whitespace-nowrap">
+                    {activePeriodLabel}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleNextMonth}
+                    className="p-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 transition"
+                    title="Bulan Berikutnya"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -3406,17 +3485,44 @@ function DashboardApp() {
             ref={fullViewFullscreenRef}
             className="fixed inset-0 z-[100] bg-slate-900 flex flex-col"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 bg-slate-800 text-white shrink-0">
-              <div>
-                <h2 className="text-sm font-bold">
-                  Tampilan Penuh Bulanan — {activePeriodLabel}
-                </h2>
-                <p className="text-[11px] text-slate-300">
-                  {filteredFullMonthView.length} dari {fullMonthView.length} anggota ditampilkan
-                </p>
+            <div className="flex flex-col gap-2.5 px-4 py-3 bg-slate-800 text-white shrink-0">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold">
+                    Tampilan Penuh Bulanan — {activePeriodLabel}
+                  </h2>
+                  <p className="text-[11px] text-slate-300">
+                    {filteredFullMonthView.length} dari {fullMonthView.length} anggota ditampilkan
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleExportFullViewCsv}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 transition shrink-0"
+                    title={
+                      fullViewSearchQuery.trim()
+                        ? `Export CSV hanya ${filteredFullMonthView.length} anggota sesuai filter`
+                        : 'Export CSV semua anggota tim'
+                    }
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exitFullViewFullscreen}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 transition shrink-0"
+                    title="Keluar dari mode Full Screen (atau tekan Esc)"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Keluar Full Screen
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="relative">
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                <div className="relative flex-1 max-w-xs">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
@@ -3424,7 +3530,7 @@ function DashboardApp() {
                     value={fullViewSearchQuery}
                     onChange={(e) => setFullViewSearchQuery(e.target.value)}
                     placeholder="Filter nama anggota..."
-                    className="pl-8 pr-7 py-1.5 text-xs bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 w-48 sm:w-64"
+                    className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                   />
                   {fullViewSearchQuery && (
                     <button
@@ -3435,15 +3541,44 @@ function DashboardApp() {
                     </button>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={exitFullViewFullscreen}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 transition shrink-0"
-                  title="Keluar dari mode Full Screen (atau tekan Esc)"
-                >
-                  <X className="w-3.5 h-3.5" />
-                  Keluar Full Screen
-                </button>
+
+                <div className="inline-flex items-center gap-1.5 shrink-0">
+                  <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mr-0.5">
+                    Periode:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handlePrevMonth}
+                    className="p-1.5 rounded-lg border border-slate-600 text-slate-200 hover:bg-slate-700 transition"
+                    title="Bulan Sebelumnya"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <select
+                    value={getPeriodKey(selectedPeriod.year, selectedPeriod.month)}
+                    onChange={(e) => {
+                      const opt = PERIOD_OPTIONS.find(
+                        (p) => getPeriodKey(p.year, p.month) === e.target.value
+                      );
+                      if (opt) handleChangePeriod(opt.year, opt.month);
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white border border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                  >
+                    {PERIOD_OPTIONS.map((p) => (
+                      <option key={getPeriodKey(p.year, p.month)} value={getPeriodKey(p.year, p.month)}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handleNextMonth}
+                    className="p-1.5 rounded-lg border border-slate-600 text-slate-200 hover:bg-slate-700 transition"
+                    title="Bulan Berikutnya"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
             <div className="flex-1 overflow-auto p-3">{renderFullViewTable()}</div>
