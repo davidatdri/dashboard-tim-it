@@ -408,6 +408,23 @@ function formatChangeLogTimestamp(iso) {
   }
 }
 
+// Teks singkat utk notif inline (badge di header tanggal Matriks & Tampilan
+// Penuh) -- mis. "Duty Chat kurang 1 orang (1/2)".
+function formatStaffingIssueText(issue) {
+  const catLabel = CATEGORIES[issue.category]?.label || issue.category;
+  const shortage = issue.required - issue.actual;
+  return `${catLabel} kurang ${shortage} orang (${issue.actual}/${issue.required})`;
+}
+
+// Teks singkat utk notif inline dobel-booking di sel anggota (Matriks &
+// Tampilan Penuh) -- mis. "Dobel-booking: Duty Siang + Opening Store".
+function formatConflictIssueText(issue) {
+  const label = (code) => CATEGORIES[code]?.label || code;
+  const triggerLabels = issue.triggerCats.map(label).join('/');
+  const jobLabels = issue.jobCats.map(label).join(' + ');
+  return `Dobel-booking: ${triggerLabels} + ${jobLabels}`;
+}
+
 // ============================================================================
 // KONFIGURASI GOOGLE SHEET WEB APP HELPER (EXPORT DATA VIA GOOGLE APPS SCRIPT)
 // ============================================================================
@@ -1901,7 +1918,27 @@ function DashboardApp() {
     });
 
     const combined = [...staffingIssues, ...conflictIssues].sort((a, b) => a.day - b.day);
-    return { staffingIssues, conflictIssues, combined, total: combined.length };
+
+    // Lookup cepat untuk notif inline per sel: badge merah di header tanggal
+    // (Matriks & Tampilan Penuh) dan badge kuning di sel anggota yang dobel-booking.
+    const staffingIssuesByDay = new Map();
+    staffingIssues.forEach((issue) => {
+      if (!staffingIssuesByDay.has(issue.day)) staffingIssuesByDay.set(issue.day, []);
+      staffingIssuesByDay.get(issue.day).push(issue);
+    });
+    const conflictsByMemberDay = new Map();
+    conflictIssues.forEach((issue) => {
+      conflictsByMemberDay.set(`${issue.memberName}|${issue.day}`, issue);
+    });
+
+    return {
+      staffingIssues,
+      conflictIssues,
+      combined,
+      total: combined.length,
+      staffingIssuesByDay,
+      conflictsByMemberDay
+    };
   }, [teamData, periodDays, selectedPeriod]);
 
   const annualReport = useMemo(() => {
@@ -2715,22 +2752,33 @@ function DashboardApp() {
                 <th className="sticky left-0 top-0 z-30 bg-slate-800 text-white text-left px-2 py-1.5 text-[10px] font-bold border-r border-slate-600">
                   Nama / Tanggal
                 </th>
-                {periodDays.map((d) => (
-                  <th
-                    key={d.day}
-                    className={`sticky top-0 z-20 text-center px-0.5 py-1 border-r border-slate-200 leading-tight ${
-                      d.isHoliday
-                        ? 'bg-rose-100 text-rose-700'
-                        : d.isWeekend
-                        ? 'bg-slate-200 text-slate-600'
-                        : 'bg-slate-700 text-white'
-                    }`}
-                    title={d.isHoliday ? d.holidayName : undefined}
-                  >
-                    <div className="text-[10px] font-bold">{d.day}</div>
-                    <div className="text-[7px] font-medium opacity-80">{d.dayShort}</div>
-                  </th>
-                ))}
+                {periodDays.map((d) => {
+                  const dayIssues = scheduleValidation.staffingIssuesByDay.get(d.day) || [];
+                  const issueText = dayIssues.map(formatStaffingIssueText).join(' • ');
+                  return (
+                    <th
+                      key={d.day}
+                      className={`relative sticky top-0 z-20 text-center px-0.5 py-1 border-r border-slate-200 leading-tight ${
+                        d.isHoliday
+                          ? 'bg-rose-100 text-rose-700'
+                          : d.isWeekend
+                          ? 'bg-slate-200 text-slate-600'
+                          : 'bg-slate-700 text-white'
+                      }`}
+                      title={
+                        [d.isHoliday ? d.holidayName : null, issueText ? `⚠ ${issueText}` : null]
+                          .filter(Boolean)
+                          .join(' • ') || undefined
+                      }
+                    >
+                      {dayIssues.length > 0 && (
+                        <span className="absolute top-0 right-0 w-1.5 h-1.5 rounded-full bg-rose-500 border border-white" />
+                      )}
+                      <div className="text-[10px] font-bold">{d.day}</div>
+                      <div className="text-[7px] font-medium opacity-80">{d.dayShort}</div>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
@@ -2744,17 +2792,28 @@ function DashboardApp() {
                       {row.member.role}
                     </div>
                   </td>
-                  {row.days.map((d) => (
+                  {row.days.map((d) => {
+                    const conflictIssue = scheduleValidation.conflictsByMemberDay.get(
+                      `${row.member.name}|${d.dayMeta.day}`
+                    );
+                    return (
                     <td
                       key={d.dayMeta.day}
-                      className={`align-top px-0.5 py-0.5 border-r border-b border-slate-100 ${
+                      title={conflictIssue ? `⚠ ${formatConflictIssueText(conflictIssue)}` : undefined}
+                      className={`relative align-top px-0.5 py-0.5 border-r border-b border-slate-100 ${
                         d.dayMeta.isHoliday
                           ? 'bg-rose-50/50'
                           : d.dayMeta.isWeekend
                           ? 'bg-slate-50'
                           : ''
-                      }`}
+                      } ${conflictIssue ? 'ring-1 ring-inset ring-amber-500' : ''}`}
                     >
+                      {conflictIssue && (
+                        <span
+                          className="absolute top-0 right-0 border-t-[6px] border-t-amber-500 border-l-[6px] border-l-transparent"
+                          style={{ width: 0, height: 0 }}
+                        />
+                      )}
                       {d.entries.length > 0 ? (
                         <div className="flex flex-col gap-0.5">
                           {d.entries.map((e, i) => (
@@ -2774,7 +2833,8 @@ function DashboardApp() {
                         <div className="text-center text-slate-300 text-[9px]">·</div>
                       )}
                     </td>
-                  ))}
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
@@ -3237,29 +3297,38 @@ function DashboardApp() {
                         <th className="sticky top-0 left-0 z-30 bg-slate-100 px-3 py-2.5 text-left font-bold text-slate-700 border-r border-b border-slate-200 min-w-[195px] shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)]">
                           Anggota Tim
                         </th>
-                        {periodDays.map((d) => (
-                          <th
-                            key={d.day}
-                            style={{ minWidth: dateColMinWidth }}
-                            className={`sticky top-0 z-20 px-1.5 py-2 text-center border-r border-b border-slate-200/90 transition-all ${
-                              d.isHoliday
-                                ? 'bg-red-200 text-red-900'
-                                : d.isWeekend
-                                ? 'bg-red-100 text-red-800'
-                                : 'bg-slate-100 text-slate-700'
-                            }`}
-                            title={`${d.dayFull}, ${d.dateStr}${
-                              d.holidayName ? ` (Hari Besar: ${d.holidayName})` : ''
-                            }${d.isDefaultOffDay ? ' • Default Libur' : ''}`}
-                          >
-                            <div className="text-[10px] font-normal opacity-80">
-                              {d.dayShort}
-                            </div>
-                            <div className="font-bold text-xs">
-                              {isWideColumnActive ? `${d.day} ${activePeriodShort}` : d.day}
-                            </div>
-                          </th>
-                        ))}
+                        {periodDays.map((d) => {
+                          const dayIssues = scheduleValidation.staffingIssuesByDay.get(d.day) || [];
+                          const issueText = dayIssues.map(formatStaffingIssueText).join(' • ');
+                          return (
+                            <th
+                              key={d.day}
+                              style={{ minWidth: dateColMinWidth }}
+                              className={`relative sticky top-0 z-20 px-1.5 py-2 text-center border-r border-b border-slate-200/90 transition-all ${
+                                d.isHoliday
+                                  ? 'bg-red-200 text-red-900'
+                                  : d.isWeekend
+                                  ? 'bg-red-100 text-red-800'
+                                  : 'bg-slate-100 text-slate-700'
+                              }`}
+                              title={`${d.dayFull}, ${d.dateStr}${
+                                d.holidayName ? ` (Hari Besar: ${d.holidayName})` : ''
+                              }${d.isDefaultOffDay ? ' • Default Libur' : ''}${
+                                issueText ? ` • ⚠ ${issueText}` : ''
+                              }`}
+                            >
+                              {dayIssues.length > 0 && (
+                                <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-rose-600 border border-white" />
+                              )}
+                              <div className="text-[10px] font-normal opacity-80">
+                                {d.dayShort}
+                              </div>
+                              <div className="font-bold text-xs">
+                                {isWideColumnActive ? `${d.day} ${activePeriodShort}` : d.day}
+                              </div>
+                            </th>
+                          );
+                        })}
                       </tr>
                     </thead>
 
@@ -3351,6 +3420,9 @@ function DashboardApp() {
                                   .join('/');
                                 const isDefaultOnly =
                                   entries.length > 0 && entries.every((e) => e.isDefault);
+                                const conflictIssue = scheduleValidation.conflictsByMemberDay.get(
+                                  `${member.name}|${d.day}`
+                                );
 
                                 return (
                                   <td
@@ -3361,7 +3433,13 @@ function DashboardApp() {
                                         day: d.day
                                       })
                                     }
-                                    title={isDefaultOnly ? entries[0].text : undefined}
+                                    title={
+                                      conflictIssue
+                                        ? `⚠ ${formatConflictIssueText(conflictIssue)}`
+                                        : isDefaultOnly
+                                        ? entries[0].text
+                                        : undefined
+                                    }
                                     style={
                                       primaryCat
                                         ? {
@@ -3386,8 +3464,14 @@ function DashboardApp() {
                                       matchesSearch
                                         ? 'ring-2 ring-inset ring-amber-500'
                                         : ''
-                                    }`}
+                                    } ${conflictIssue ? 'ring-2 ring-inset ring-amber-500' : ''}`}
                                   >
+                                    {conflictIssue && (
+                                      <span
+                                        className="absolute top-0 right-0 border-t-[9px] border-t-amber-500 border-l-[9px] border-l-transparent"
+                                        style={{ width: 0, height: 0 }}
+                                      />
+                                    )}
                                     {entries.length > 0 ? (
                                       <div
                                         className={`font-bold text-[10px] leading-tight tracking-tight ${
