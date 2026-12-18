@@ -795,6 +795,12 @@ const CATEGORY_FULL_DISPLAY = {
   MK: 'Monitoring & Koordinasi'
 };
 
+// Validasi Jadwal: kategori yang dianggap "job tambahan" (job lain) ketika
+// seorang anggota sedang DS/DC/LB di hari yang sama -- dipakai untuk warning
+// dobel-booking di tab Ringkasan & Beban Kerja (scheduleValidation).
+const JOB_CONFLICT_CATEGORIES = ['OS', 'RS', 'RJ', 'CS', 'TK', 'MK'];
+const CONFLICT_TRIGGER_CATEGORIES = ['DS', 'DC', 'LB'];
+
 // Jobdesk default (baseline monitoring & koordinasi) untuk Asst Manager yang
 // job utamanya bukan tugas operasional harian seperti OS/RS/CS/TK. Dipakai
 // sebagai auto-fill slot 1 (kategori MK) saat slot mereka masih kosong di hari
@@ -1803,6 +1809,100 @@ function DashboardApp() {
       prevLabel: getPeriodLabel(prevDate.getFullYear(), prevDate.getMonth(), true)
     };
   }, [periodsData, selectedPeriod, analytics.totalWorkSlots]);
+
+  // Validasi Jadwal: cek minimum PIC per kategori duty per hari, + warning
+  // dobel-booking (anggota yang sedang DS/DC/LB tapi masih kebagian job lain
+  // di slot lain hari yang sama). Aturan (dikonfirmasi dengan user):
+  // - Hari kerja (Senin-Jumat, bukan libur nasional): DC min 2, DS min 2.
+  // - Hari libur (weekend ATAU libur nasional -- disamakan, konsisten dgn
+  //   logika auto-default LB yang sudah ada): DP min 2, DS min 1, DC tidak
+  //   diwajibkan (tidak di-check).
+  // - DP di hari kerja & DC di weekend sengaja TIDAK dicek (tidak ada aturan
+  //   minimum untuk itu, sesuai konfirmasi).
+  // - "Job lain" yang memicu warning dobel-booking dibatasi ke kategori
+  //   operasional toko + MK (OS/RS/RJ/CS/TK/MK) -- bukan sesama kategori duty.
+  const scheduleValidation = useMemo(() => {
+    const staffingIssues = [];
+    const conflictIssues = [];
+
+    periodDays.forEach((d) => {
+      const dayLabel = `${d.day} ${d.dayShort}`;
+      const dayCounts = { DC: 0, DS: 0, DP: 0 };
+
+      teamData.forEach((member) => {
+        const entries = getEffectiveDayEntries(member, d, selectedPeriod.year, selectedPeriod.month);
+        const catsPresent = new Set(entries.map((e) => e.cat));
+
+        ['DC', 'DS', 'DP'].forEach((cat) => {
+          if (catsPresent.has(cat)) dayCounts[cat] += 1;
+        });
+
+        const triggerCats = CONFLICT_TRIGGER_CATEGORIES.filter((c) => catsPresent.has(c));
+        const jobCats = JOB_CONFLICT_CATEGORIES.filter((c) => catsPresent.has(c));
+        if (triggerCats.length > 0 && jobCats.length > 0) {
+          conflictIssues.push({
+            key: `conflict-${d.day}-${member.name}`,
+            day: d.day,
+            dayLabel,
+            memberName: member.name,
+            triggerCats,
+            jobCats
+          });
+        }
+      });
+
+      if (d.isDefaultOffDay) {
+        if (dayCounts.DP < 2) {
+          staffingIssues.push({
+            key: `dp-${d.day}`,
+            day: d.day,
+            dayLabel,
+            category: 'DP',
+            required: 2,
+            actual: dayCounts.DP,
+            dayType: 'libur'
+          });
+        }
+        if (dayCounts.DS < 1) {
+          staffingIssues.push({
+            key: `ds-${d.day}`,
+            day: d.day,
+            dayLabel,
+            category: 'DS',
+            required: 1,
+            actual: dayCounts.DS,
+            dayType: 'libur'
+          });
+        }
+      } else {
+        if (dayCounts.DC < 2) {
+          staffingIssues.push({
+            key: `dc-${d.day}`,
+            day: d.day,
+            dayLabel,
+            category: 'DC',
+            required: 2,
+            actual: dayCounts.DC,
+            dayType: 'kerja'
+          });
+        }
+        if (dayCounts.DS < 2) {
+          staffingIssues.push({
+            key: `ds-${d.day}`,
+            day: d.day,
+            dayLabel,
+            category: 'DS',
+            required: 2,
+            actual: dayCounts.DS,
+            dayType: 'kerja'
+          });
+        }
+      }
+    });
+
+    const combined = [...staffingIssues, ...conflictIssues].sort((a, b) => a.day - b.day);
+    return { staffingIssues, conflictIssues, combined, total: combined.length };
+  }, [teamData, periodDays, selectedPeriod]);
 
   const annualReport = useMemo(() => {
     // MK (Monitoring & Koordinasi) dihitung sebagai beban kerja mulai periode
@@ -2881,6 +2981,16 @@ function DashboardApp() {
                   ? `vs ${previousPeriodComparison.prevWorkSlots} slot di ${previousPeriodComparison.prevLabel}`
                   : `${analytics.totalLiburSlots} Libur (merah tua) · ${analytics.totalOffSlots} Off (merah muda)`}
               </p>
+              {scheduleValidation.total > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab('analytics')}
+                  className="mt-2 w-full flex items-center gap-1.5 px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-semibold hover:bg-rose-100 transition"
+                >
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  {scheduleValidation.total} isu jadwal perlu dicek
+                </button>
+              )}
             </div>
 
             <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
@@ -4204,6 +4314,84 @@ function DashboardApp() {
               </div>
 
               <div className="space-y-4 flex flex-col">
+                <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Validasi Jadwal{' '}
+                      {scheduleValidation.total > 0 && (
+                        <span className="ml-1 px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold align-middle">
+                          {scheduleValidation.total}
+                        </span>
+                      )}
+                    </h3>
+                    <AlertCircle
+                      className={`w-4 h-4 shrink-0 ${
+                        scheduleValidation.total > 0 ? 'text-rose-500' : 'text-slate-300'
+                      }`}
+                    />
+                  </div>
+                  <p className="text-[10px] text-slate-400 -mt-2">
+                    Minimum PIC: Duty Chat 2 (hari kerja) · Duty Siang 2 (hari kerja) / 1 (libur) ·
+                    Duty Pagi 2 (libur). Plus warning dobel-booking untuk anggota yang sedang
+                    DS/DC/Libur tapi masih kebagian job lain (OS/RS/RJ/CS/TK/MK).
+                  </p>
+                  {scheduleValidation.total === 0 ? (
+                    <p className="text-xs text-emerald-600 font-medium flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Tidak ada isu — semua minimum PIC &
+                      dobel-booking aman.
+                    </p>
+                  ) : (
+                    <div className="space-y-1 max-h-72 overflow-y-auto pr-1">
+                      {scheduleValidation.combined.map((issue) => {
+                        if (issue.memberName) {
+                          // Isu dobel-booking
+                          const catLabels = [...issue.triggerCats, ...issue.jobCats]
+                            .map((c) => CATEGORIES[c]?.code || c)
+                            .join(' + ');
+                          return (
+                            <div
+                              key={issue.key}
+                              className="flex items-start gap-2 text-[11px] p-1.5 rounded-lg bg-amber-50/60"
+                            >
+                              <span className="text-slate-400 shrink-0 w-14 pt-0.5">
+                                Tgl {issue.day}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <span className="font-semibold text-slate-900">
+                                  {issue.memberName}
+                                </span>{' '}
+                                <span className="text-amber-700">
+                                  dobel-booking: {catLabels}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        }
+                        // Isu kekurangan PIC
+                        const catMeta = CATEGORIES[issue.category];
+                        return (
+                          <div
+                            key={issue.key}
+                            className="flex items-start gap-2 text-[11px] p-1.5 rounded-lg bg-rose-50/60"
+                          >
+                            <span className="text-slate-400 shrink-0 w-14 pt-0.5">
+                              Tgl {issue.day}
+                            </span>
+                            <div className="min-w-0 flex-1 text-rose-700">
+                              <span className="font-semibold">{catMeta?.label || issue.category}</span>{' '}
+                              kurang: {issue.actual}/{issue.required} PIC
+                              <span className="text-slate-400">
+                                {' '}
+                                ({issue.dayType === 'libur' ? 'hari libur' : 'hari kerja'})
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
                 <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                     <h3 className="text-sm font-bold text-slate-900">
