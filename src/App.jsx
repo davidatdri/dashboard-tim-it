@@ -239,6 +239,22 @@ const History = (p) => (
   </IconSvg>
 );
 
+// Badge notif "!" merah untuk Validasi Jadwal (kekurangan PIC di header
+// tanggal, dobel-booking di sel anggota). Ukuran & posisi dibuat proporsional
+// lewat props supaya pas di cell kecil (Tampilan Penuh) maupun cell lebih
+// besar (Matriks) -- pakai inline style (bukan kelas Tailwind) utk posisi
+// supaya tidak ada konflik kelas saat di-reuse di tempat berbeda.
+const WarningBadge = ({ size = 14, fontSize = 9, top = -6, right = -6 }) => (
+  <span
+    className="absolute z-10 flex items-center justify-center rounded-full bg-white border border-rose-200 shadow-sm pointer-events-none"
+    style={{ width: size, height: size, top, right }}
+  >
+    <span className="font-black text-rose-600 leading-none" style={{ fontSize }}>
+      !
+    </span>
+  </span>
+);
+
 // ============================================================================
 // KONFIGURASI SUPABASE REST HELPER (TANPA DEPENDENSI BUNDLER EKSTERNAL)
 // ============================================================================
@@ -408,21 +424,32 @@ function formatChangeLogTimestamp(iso) {
   }
 }
 
-// Teks singkat utk notif inline (badge di header tanggal Matriks & Tampilan
-// Penuh) -- mis. "Duty Chat kurang 1 orang (1/2)".
+// Kalimat keterangan utk tooltip badge "!" di header tanggal (Matriks &
+// Tampilan Penuh) -- mis. "yang bertugas untuk Duty Chat kurang 1 orang (1/2)".
 function formatStaffingIssueText(issue) {
   const catLabel = CATEGORIES[issue.category]?.label || issue.category;
   const shortage = issue.required - issue.actual;
-  return `${catLabel} kurang ${shortage} orang (${issue.actual}/${issue.required})`;
+  return `yang bertugas untuk ${catLabel} kurang ${shortage} orang (${issue.actual}/${issue.required})`;
 }
 
-// Teks singkat utk notif inline dobel-booking di sel anggota (Matriks &
-// Tampilan Penuh) -- mis. "Dobel-booking: Duty Siang + Opening Store".
+function formatDayIssuesTooltip(dayLabel, dayIssues) {
+  const sentences = dayIssues.map(formatStaffingIssueText);
+  return `Tanggal ${dayLabel}: ${sentences.join('; ')}.`;
+}
+
+// Kalimat keterangan utk tooltip badge "!" dobel-booking di sel anggota
+// (Matriks & Tampilan Penuh) -- mis. "Duty Chat seharusnya fokus di Duty
+// Chat, mohon jangan diberi tugas tambahan (tugas tambahan: Opening Store)."
 function formatConflictIssueText(issue) {
-  const label = (code) => CATEGORIES[code]?.label || code;
-  const triggerLabels = issue.triggerCats.map(label).join('/');
-  const jobLabels = issue.jobCats.map(label).join(' + ');
-  return `Dobel-booking: ${triggerLabels} + ${jobLabels}`;
+  const jobLabels = issue.jobCats.map((c) => CATEGORIES[c]?.label || c).join(', ');
+  const sentences = issue.triggerCats.map((trig) => {
+    if (trig === 'LB') {
+      return 'Sedang libur, mohon jangan diberi tugas tambahan';
+    }
+    const label = CATEGORIES[trig]?.label || trig;
+    return `${label} seharusnya fokus di ${label}, mohon jangan diberi tugas tambahan`;
+  });
+  return `${sentences.join('. ')} (tugas tambahan: ${jobLabels}).`;
 }
 
 // ============================================================================
@@ -2754,7 +2781,8 @@ function DashboardApp() {
                 </th>
                 {periodDays.map((d) => {
                   const dayIssues = scheduleValidation.staffingIssuesByDay.get(d.day) || [];
-                  const issueText = dayIssues.map(formatStaffingIssueText).join(' • ');
+                  const issueText =
+                    dayIssues.length > 0 ? formatDayIssuesTooltip(`${d.day} ${d.dayShort}`, dayIssues) : '';
                   return (
                     <th
                       key={d.day}
@@ -2766,14 +2794,11 @@ function DashboardApp() {
                           : 'bg-slate-700 text-white'
                       }`}
                       title={
-                        [d.isHoliday ? d.holidayName : null, issueText ? `⚠ ${issueText}` : null]
-                          .filter(Boolean)
-                          .join(' • ') || undefined
+                        [d.isHoliday ? d.holidayName : null, issueText || null].filter(Boolean).join(' • ') ||
+                        undefined
                       }
                     >
-                      {dayIssues.length > 0 && (
-                        <span className="absolute top-0 right-0 w-1.5 h-1.5 rounded-full bg-rose-500 border border-white" />
-                      )}
+                      {dayIssues.length > 0 && <WarningBadge size={11} fontSize={8} top={-3} right={-3} />}
                       <div className="text-[10px] font-bold">{d.day}</div>
                       <div className="text-[7px] font-medium opacity-80">{d.dayShort}</div>
                     </th>
@@ -2799,7 +2824,7 @@ function DashboardApp() {
                     return (
                     <td
                       key={d.dayMeta.day}
-                      title={conflictIssue ? `⚠ ${formatConflictIssueText(conflictIssue)}` : undefined}
+                      title={conflictIssue ? formatConflictIssueText(conflictIssue) : undefined}
                       className={`relative align-top px-0.5 py-0.5 border-r border-b border-slate-100 ${
                         d.dayMeta.isHoliday
                           ? 'bg-rose-50/50'
@@ -2808,12 +2833,7 @@ function DashboardApp() {
                           : ''
                       } ${conflictIssue ? 'ring-1 ring-inset ring-amber-500' : ''}`}
                     >
-                      {conflictIssue && (
-                        <span
-                          className="absolute top-0 right-0 border-t-[6px] border-t-amber-500 border-l-[6px] border-l-transparent"
-                          style={{ width: 0, height: 0 }}
-                        />
-                      )}
+                      {conflictIssue && <WarningBadge size={10} fontSize={7} top={-3} right={-3} />}
                       {d.entries.length > 0 ? (
                         <div className="flex flex-col gap-0.5">
                           {d.entries.map((e, i) => (
@@ -3299,7 +3319,10 @@ function DashboardApp() {
                         </th>
                         {periodDays.map((d) => {
                           const dayIssues = scheduleValidation.staffingIssuesByDay.get(d.day) || [];
-                          const issueText = dayIssues.map(formatStaffingIssueText).join(' • ');
+                          const issueText =
+                            dayIssues.length > 0
+                              ? formatDayIssuesTooltip(`${d.day} (${d.dayFull})`, dayIssues)
+                              : '';
                           return (
                             <th
                               key={d.day}
@@ -3314,12 +3337,10 @@ function DashboardApp() {
                               title={`${d.dayFull}, ${d.dateStr}${
                                 d.holidayName ? ` (Hari Besar: ${d.holidayName})` : ''
                               }${d.isDefaultOffDay ? ' • Default Libur' : ''}${
-                                issueText ? ` • ⚠ ${issueText}` : ''
+                                issueText ? ` • ${issueText}` : ''
                               }`}
                             >
-                              {dayIssues.length > 0 && (
-                                <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-rose-600 border border-white" />
-                              )}
+                              {dayIssues.length > 0 && <WarningBadge size={15} fontSize={10} />}
                               <div className="text-[10px] font-normal opacity-80">
                                 {d.dayShort}
                               </div>
@@ -3435,7 +3456,7 @@ function DashboardApp() {
                                     }
                                     title={
                                       conflictIssue
-                                        ? `⚠ ${formatConflictIssueText(conflictIssue)}`
+                                        ? formatConflictIssueText(conflictIssue)
                                         : isDefaultOnly
                                         ? entries[0].text
                                         : undefined
@@ -3466,12 +3487,7 @@ function DashboardApp() {
                                         : ''
                                     } ${conflictIssue ? 'ring-2 ring-inset ring-amber-500' : ''}`}
                                   >
-                                    {conflictIssue && (
-                                      <span
-                                        className="absolute top-0 right-0 border-t-[9px] border-t-amber-500 border-l-[9px] border-l-transparent"
-                                        style={{ width: 0, height: 0 }}
-                                      />
-                                    )}
+                                    {conflictIssue && <WarningBadge size={13} fontSize={9} top={-4} right={-4} />}
                                     {entries.length > 0 ? (
                                       <div
                                         className={`font-bold text-[10px] leading-tight tracking-tight ${
