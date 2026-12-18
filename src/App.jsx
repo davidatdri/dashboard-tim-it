@@ -231,6 +231,14 @@ const Maximize2 = (p) => (
   </IconSvg>
 );
 
+const History = (p) => (
+  <IconSvg {...p}>
+    <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
+    <path d="M3 3v5h5" />
+    <path d="M12 7v5l4 2" />
+  </IconSvg>
+);
+
 // ============================================================================
 // KONFIGURASI SUPABASE REST HELPER (TANPA DEPENDENSI BUNDLER EKSTERNAL)
 // ============================================================================
@@ -298,6 +306,105 @@ async function upsertSupabasePeriod(periodKey, teamData) {
   });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
+  }
+}
+
+// ============================================================================
+// CHANGE LOG JADWAL (20 PERUBAHAN TERAKHIR) -- TABEL it_schedule_changelog
+// ============================================================================
+const SUPABASE_CHANGELOG_TABLE = 'it_schedule_changelog';
+const CHANGELOG_LIMIT = 20;
+
+async function fetchSupabaseChangelog(limit = CHANGELOG_LIMIT) {
+  if (!isSupabaseConfigured) return null;
+  const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_CHANGELOG_TABLE}?select=*&order=changed_at.desc&limit=${limit}`;
+  const res = await fetch(endpoint, {
+    method: 'GET',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json'
+    }
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+async function insertSupabaseChangelog(entries) {
+  if (!isSupabaseConfigured || !Array.isArray(entries) || entries.length === 0) return;
+  const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_CHANGELOG_TABLE}`;
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal'
+    },
+    body: JSON.stringify(entries)
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+}
+
+// Bandingkan slot 1-5 tiap anggota (oldList vs nextList) utk hari-hari pada
+// periode aktif, dan kembalikan daftar perubahan teks per sel. Dipakai setiap
+// kali setTeamData dipanggil supaya Change Log 20 perubahan terakhir selalu
+// sinkron dengan apa yang benar-benar diketik admin di Editor & Simulator Jadwal.
+function diffTeamDataSlots(oldList, newList, periodDays) {
+  const changes = [];
+  if (!Array.isArray(oldList) || !Array.isArray(newList) || !Array.isArray(periodDays)) {
+    return changes;
+  }
+  const oldByName = new Map(oldList.map((m) => [m.name, m]));
+  newList.forEach((member) => {
+    const oldMember = oldByName.get(member.name);
+    if (!oldMember) return; // anggota baru -- bukan "perubahan" sel per sel
+    periodDays.forEach((d) => {
+      for (let slot = 1; slot <= 5; slot++) {
+        const oldVal = (oldMember.slots?.[slot]?.[d.day] || '').trim();
+        const newVal = (member.slots?.[slot]?.[d.day] || '').trim();
+        if (oldVal !== newVal) {
+          changes.push({
+            memberName: member.name,
+            memberRole: member.role || null,
+            day: d.day,
+            slot,
+            oldValue: oldVal || null,
+            newValue: newVal || null,
+            oldCategory: oldVal ? detectCategory(oldVal) : null,
+            newCategory: newVal ? detectCategory(newVal) : null
+          });
+        }
+      }
+    });
+  });
+  return changes;
+}
+
+function getPeriodLabelFromKey(periodKey, short = true) {
+  if (!periodKey || typeof periodKey !== 'string') return periodKey || '-';
+  const [yStr, mStr] = periodKey.split('-');
+  const year = Number(yStr);
+  const month = Number(mStr) - 1;
+  if (Number.isNaN(year) || Number.isNaN(month)) return periodKey;
+  return getPeriodLabel(year, month, short);
+}
+
+function formatChangeLogTimestamp(iso) {
+  if (!iso) return '-';
+  try {
+    return new Date(iso).toLocaleString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch (err) {
+    return iso;
   }
 }
 
@@ -1052,8 +1159,33 @@ function DashboardApp() {
     }
   };
 
+  // Change Log: 20 perubahan jadwal terakhir (lintas semua periode), diambil
+  // dari tabel Supabase it_schedule_changelog. Ditampilkan di tab Ringkasan &
+  // Beban Kerja, di atas kartu Rekap Slot per Kategori.
+  const [changeLog, setChangeLog] = useState([]);
+
+  const reloadChangeLogFromSupabase = async () => {
+    if (!isSupabaseConfigured) return;
+    try {
+      const rows = await fetchSupabaseChangelog(CHANGELOG_LIMIT);
+      if (Array.isArray(rows)) setChangeLog(rows);
+    } catch (err) {
+      console.error('Gagal memuat change log:', err);
+    }
+  };
+
+  const persistChangelogToSupabase = async (entries) => {
+    try {
+      await insertSupabaseChangelog(entries);
+      reloadChangeLogFromSupabase();
+    } catch (err) {
+      console.error('Gagal menyimpan change log ke Supabase:', err);
+    }
+  };
+
   useEffect(() => {
     reloadPeriodsFromSupabase();
+    reloadChangeLogFromSupabase();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1062,6 +1194,7 @@ function DashboardApp() {
     const AUTO_REFRESH_INTERVAL_MS = 60 * 60 * 1000; // 60 menit
     const intervalId = setInterval(() => {
       reloadPeriodsFromSupabase({ silent: true });
+      reloadChangeLogFromSupabase();
     }, AUTO_REFRESH_INTERVAL_MS);
     return () => clearInterval(intervalId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1074,6 +1207,44 @@ function DashboardApp() {
         buildInitialTeamDataForPeriod(selectedPeriod.year, selectedPeriod.month);
       const nextList =
         typeof updater === 'function' ? updater(currentList) : updater;
+
+      // Catat tiap sel slot yang berubah ke Change Log (lihat diffTeamDataSlots),
+      // supaya tabel "20 Perubahan Terakhir" di tab Ringkasan & Beban Kerja ikut
+      // ter-update. Dibungkus try/catch agar kegagalan logging tidak pernah
+      // menghalangi penyimpanan jadwal utama ke Supabase.
+      try {
+        const changes = diffTeamDataSlots(currentList, nextList, periodDays);
+        if (changes.length > 0) {
+          const nowIso = new Date().toISOString();
+          const entries = changes.map((c) => ({
+            period_key: activePeriodKey,
+            member_name: c.memberName,
+            member_role: c.memberRole,
+            day: c.day,
+            slot: c.slot,
+            old_value: c.oldValue,
+            new_value: c.newValue,
+            old_category: c.oldCategory,
+            new_category: c.newCategory,
+            changed_at: nowIso
+          }));
+          // Optimistic update lokal supaya tabel langsung berubah tanpa menunggu
+          // round-trip ke Supabase; reloadChangeLogFromSupabase (dipanggil dari
+          // persistChangelogToSupabase) akan menggantinya dengan data server yang
+          // sudah pasti benar begitu insert selesai.
+          setChangeLog((prevLog) =>
+            [...entries]
+              .reverse()
+              .map((e, idx) => ({ ...e, id: `local-${nowIso}-${idx}` }))
+              .concat(prevLog)
+              .slice(0, CHANGELOG_LIMIT)
+          );
+          persistChangelogToSupabase(entries);
+        }
+      } catch (err) {
+        console.error('Gagal menghitung diff change log:', err);
+      }
+
       persistPeriodToSupabase(activePeriodKey, nextList);
       return {
         ...prev,
@@ -4033,6 +4204,97 @@ function DashboardApp() {
               </div>
 
               <div className="space-y-4 flex flex-col">
+                <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Change Log — 20 Perubahan Terakhir
+                    </h3>
+                    <History className="w-4 h-4 text-slate-400 shrink-0" />
+                  </div>
+                  {!isSupabaseConfigured ? (
+                    <p className="text-xs text-slate-400 italic">
+                      Change log butuh koneksi Supabase (saat ini jadwal hanya disimpan lokal).
+                    </p>
+                  ) : changeLog.length === 0 ? (
+                    <p className="text-xs text-slate-400 italic">
+                      Belum ada perubahan jadwal yang tercatat.
+                    </p>
+                  ) : (
+                    <div className="space-y-1 max-h-80 overflow-y-auto pr-1">
+                      {changeLog.map((entry, idx) => {
+                        const oldCat = entry.old_category ? CATEGORIES[entry.old_category] : null;
+                        const newCat = entry.new_category ? CATEGORIES[entry.new_category] : null;
+                        return (
+                          <div
+                            key={entry.id ?? idx}
+                            className="flex items-start gap-2 text-[11px] p-1.5 rounded-lg hover:bg-slate-50"
+                          >
+                            <span className="text-slate-400 shrink-0 w-[72px] pt-0.5">
+                              {formatChangeLogTimestamp(entry.changed_at)}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-slate-700">
+                                <span className="font-semibold text-slate-900">
+                                  {entry.member_name}
+                                </span>{' '}
+                                <span className="text-slate-400">
+                                  · Tgl {entry.day} Slot {entry.slot} ·{' '}
+                                  {getPeriodLabelFromKey(entry.period_key)}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1 mt-0.5 flex-wrap">
+                                {entry.old_value ? (
+                                  <span
+                                    className="px-1.5 py-0.5 rounded border text-[10px] truncate max-w-[160px]"
+                                    style={
+                                      oldCat
+                                        ? {
+                                            backgroundColor: oldCat.bg,
+                                            color: oldCat.text,
+                                            borderColor: oldCat.border
+                                          }
+                                        : {}
+                                    }
+                                    title={entry.old_value}
+                                  >
+                                    {entry.old_value}
+                                  </span>
+                                ) : (
+                                  <span className="px-1.5 py-0.5 rounded border text-[10px] bg-slate-50 text-slate-400 border-slate-200">
+                                    (kosong)
+                                  </span>
+                                )}
+                                <span className="text-slate-300">→</span>
+                                {entry.new_value ? (
+                                  <span
+                                    className="px-1.5 py-0.5 rounded border text-[10px] truncate max-w-[160px]"
+                                    style={
+                                      newCat
+                                        ? {
+                                            backgroundColor: newCat.bg,
+                                            color: newCat.text,
+                                            borderColor: newCat.border
+                                          }
+                                        : {}
+                                    }
+                                    title={entry.new_value}
+                                  >
+                                    {entry.new_value}
+                                  </span>
+                                ) : (
+                                  <span className="px-1.5 py-0.5 rounded border text-[10px] bg-slate-50 text-slate-400 border-slate-200">
+                                    (dihapus)
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
                 <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
                   <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
                     Rekap Slot per Kategori (Tanpa Libur)
