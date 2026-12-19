@@ -243,24 +243,40 @@ const History = (p) => (
 // tanggal, dobel-booking di sel anggota). Ukuran & posisi dibuat proporsional
 // lewat props supaya pas di cell kecil (Tampilan Penuh) maupun cell lebih
 // besar (Matriks) -- pakai inline style (bukan kelas Tailwind) utk posisi
-// supaya tidak ada konflik kelas saat di-reuse di tempat berbeda. Posisi
-// default ada di DALAM batas sel (bukan offset negatif yang bisa membuatnya
-// nongol keluar/numpuk sel sebelah); set center=true utk menaruhnya di
-// tengah-atas sel (dipakai di header tanggal).
-const WarningBadge = ({ size = 14, fontSize = 9, top = 2, right = 2, center = false }) => (
-  <span
-    className="absolute z-10 flex items-center justify-center rounded-full bg-white border border-rose-200 shadow-sm pointer-events-none"
-    style={
-      center
-        ? { width: size, height: size, top, left: '50%', transform: 'translateX(-50%)' }
-        : { width: size, height: size, top, right }
-    }
-  >
-    <span className="font-black text-rose-600 leading-none" style={{ fontSize }}>
-      !
+// supaya tidak ada konflik kelas saat di-reuse di tempat berbeda.
+// - inline=true: ikut alur teks biasa (bukan absolute) -- dipakai di sebelah
+//   angka tanggal di header supaya tidak menutupi nama hari ("Sen"/"Sel").
+// - center/top/right: mode absolute lama (dipakai di pojok sel anggota utk
+//   badge dobel-booking).
+const WarningBadge = ({ size = 14, fontSize = 9, top = 2, right = 2, center = false, inline = false }) => {
+  const circle = (
+    <span
+      className="flex items-center justify-center rounded-full bg-white border border-rose-200 shadow-sm"
+      style={{ width: size, height: size }}
+    >
+      <span className="font-black text-rose-600 leading-none" style={{ fontSize }}>
+        !
+      </span>
     </span>
-  </span>
-);
+  );
+
+  if (inline) {
+    return <span className="inline-flex shrink-0 pointer-events-none">{circle}</span>;
+  }
+
+  return (
+    <span
+      className="absolute z-10 pointer-events-none"
+      style={
+        center
+          ? { top, left: '50%', transform: 'translateX(-50%)' }
+          : { top, right }
+      }
+    >
+      {circle}
+    </span>
+  );
+};
 
 // ============================================================================
 // KONFIGURASI SUPABASE REST HELPER (TANPA DEPENDENSI BUNDLER EKSTERNAL)
@@ -2805,8 +2821,10 @@ function DashboardApp() {
                         undefined
                       }
                     >
-                      {dayIssues.length > 0 && <WarningBadge size={9} fontSize={6} top={1} center />}
-                      <div className="text-[10px] font-bold">{d.day}</div>
+                      <div className="text-[10px] font-bold flex items-center justify-center gap-0.5">
+                        {d.day}
+                        {dayIssues.length > 0 && <WarningBadge size={7} fontSize={5} inline />}
+                      </div>
                       <div className="text-[7px] font-medium opacity-80">{d.dayShort}</div>
                     </th>
                   );
@@ -3347,12 +3365,12 @@ function DashboardApp() {
                                 issueText ? ` • ${issueText}` : ''
                               }`}
                             >
-                              {dayIssues.length > 0 && <WarningBadge size={14} fontSize={10} top={2} center />}
                               <div className="text-[10px] font-normal opacity-80">
                                 {d.dayShort}
                               </div>
-                              <div className="font-bold text-xs">
+                              <div className="font-bold text-xs flex items-center justify-center gap-1">
                                 {isWideColumnActive ? `${d.day} ${activePeriodShort}` : d.day}
+                                {dayIssues.length > 0 && <WarningBadge size={12} fontSize={9} inline />}
                               </div>
                             </th>
                           );
