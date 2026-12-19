@@ -4322,6 +4322,7 @@ function DashboardApp() {
 
         {activeTab === 'analytics' && (
           <div className="space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:items-start">
             <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                 <h3 className="text-sm font-bold text-slate-900">
@@ -4390,6 +4391,98 @@ function DashboardApp() {
                   })}
                 </div>
               )}
+            </div>
+
+            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Change Log — 20 Perubahan Terakhir
+                </h3>
+                <History className="w-4 h-4 text-slate-400 shrink-0" />
+              </div>
+              {!isSupabaseConfigured ? (
+                <p className="text-xs text-slate-400 italic">
+                  Change log butuh koneksi Supabase (saat ini jadwal hanya disimpan lokal).
+                </p>
+              ) : changeLog.length === 0 ? (
+                <p className="text-xs text-slate-400 italic">
+                  Belum ada perubahan jadwal yang tercatat.
+                </p>
+              ) : (
+                <div className="space-y-1 max-h-80 overflow-y-auto pr-1">
+                  {changeLog.map((entry, idx) => {
+                    const oldCat = entry.old_category ? CATEGORIES[entry.old_category] : null;
+                    const newCat = entry.new_category ? CATEGORIES[entry.new_category] : null;
+                    return (
+                      <div
+                        key={entry.id ?? idx}
+                        className="flex items-start gap-2 text-[11px] p-1.5 rounded-lg hover:bg-slate-50"
+                      >
+                        <span className="text-slate-400 shrink-0 w-[72px] pt-0.5">
+                          {formatChangeLogTimestamp(entry.changed_at)}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-slate-700">
+                            <span className="font-semibold text-slate-900">
+                              {entry.member_name}
+                            </span>{' '}
+                            <span className="text-slate-400">
+                              · Tgl {entry.day} Slot {entry.slot} ·{' '}
+                              {getPeriodLabelFromKey(entry.period_key)}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1 mt-0.5 flex-wrap">
+                            {entry.old_value ? (
+                              <span
+                                className="px-1.5 py-0.5 rounded border text-[10px] truncate max-w-[160px]"
+                                style={
+                                  oldCat
+                                    ? {
+                                        backgroundColor: oldCat.bg,
+                                        color: oldCat.text,
+                                        borderColor: oldCat.border
+                                      }
+                                    : {}
+                                }
+                                title={entry.old_value}
+                              >
+                                {entry.old_value}
+                              </span>
+                            ) : (
+                              <span className="px-1.5 py-0.5 rounded border text-[10px] bg-slate-50 text-slate-400 border-slate-200">
+                                (kosong)
+                              </span>
+                            )}
+                            <span className="text-slate-300">→</span>
+                            {entry.new_value ? (
+                              <span
+                                className="px-1.5 py-0.5 rounded border text-[10px] truncate max-w-[160px]"
+                                style={
+                                  newCat
+                                    ? {
+                                        backgroundColor: newCat.bg,
+                                        color: newCat.text,
+                                        borderColor: newCat.border
+                                      }
+                                    : {}
+                                }
+                                title={entry.new_value}
+                              >
+                                {entry.new_value}
+                              </span>
+                            ) : (
+                              <span className="px-1.5 py-0.5 rounded border text-[10px] bg-slate-50 text-slate-400 border-slate-200">
+                                (dihapus)
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:items-stretch">
@@ -4491,97 +4584,6 @@ function DashboardApp() {
               </div>
 
               <div className="space-y-4 flex flex-col">
-                <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Change Log — 20 Perubahan Terakhir
-                    </h3>
-                    <History className="w-4 h-4 text-slate-400 shrink-0" />
-                  </div>
-                  {!isSupabaseConfigured ? (
-                    <p className="text-xs text-slate-400 italic">
-                      Change log butuh koneksi Supabase (saat ini jadwal hanya disimpan lokal).
-                    </p>
-                  ) : changeLog.length === 0 ? (
-                    <p className="text-xs text-slate-400 italic">
-                      Belum ada perubahan jadwal yang tercatat.
-                    </p>
-                  ) : (
-                    <div className="space-y-1 max-h-80 overflow-y-auto pr-1">
-                      {changeLog.map((entry, idx) => {
-                        const oldCat = entry.old_category ? CATEGORIES[entry.old_category] : null;
-                        const newCat = entry.new_category ? CATEGORIES[entry.new_category] : null;
-                        return (
-                          <div
-                            key={entry.id ?? idx}
-                            className="flex items-start gap-2 text-[11px] p-1.5 rounded-lg hover:bg-slate-50"
-                          >
-                            <span className="text-slate-400 shrink-0 w-[72px] pt-0.5">
-                              {formatChangeLogTimestamp(entry.changed_at)}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="text-slate-700">
-                                <span className="font-semibold text-slate-900">
-                                  {entry.member_name}
-                                </span>{' '}
-                                <span className="text-slate-400">
-                                  · Tgl {entry.day} Slot {entry.slot} ·{' '}
-                                  {getPeriodLabelFromKey(entry.period_key)}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-1 mt-0.5 flex-wrap">
-                                {entry.old_value ? (
-                                  <span
-                                    className="px-1.5 py-0.5 rounded border text-[10px] truncate max-w-[160px]"
-                                    style={
-                                      oldCat
-                                        ? {
-                                            backgroundColor: oldCat.bg,
-                                            color: oldCat.text,
-                                            borderColor: oldCat.border
-                                          }
-                                        : {}
-                                    }
-                                    title={entry.old_value}
-                                  >
-                                    {entry.old_value}
-                                  </span>
-                                ) : (
-                                  <span className="px-1.5 py-0.5 rounded border text-[10px] bg-slate-50 text-slate-400 border-slate-200">
-                                    (kosong)
-                                  </span>
-                                )}
-                                <span className="text-slate-300">→</span>
-                                {entry.new_value ? (
-                                  <span
-                                    className="px-1.5 py-0.5 rounded border text-[10px] truncate max-w-[160px]"
-                                    style={
-                                      newCat
-                                        ? {
-                                            backgroundColor: newCat.bg,
-                                            color: newCat.text,
-                                            borderColor: newCat.border
-                                          }
-                                        : {}
-                                    }
-                                    title={entry.new_value}
-                                  >
-                                    {entry.new_value}
-                                  </span>
-                                ) : (
-                                  <span className="px-1.5 py-0.5 rounded border text-[10px] bg-slate-50 text-slate-400 border-slate-200">
-                                    (dihapus)
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
                 <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
                   <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
                     Rekap Slot per Kategori (Tanpa Libur)
