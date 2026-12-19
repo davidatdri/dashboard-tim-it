@@ -243,11 +243,18 @@ const History = (p) => (
 // tanggal, dobel-booking di sel anggota). Ukuran & posisi dibuat proporsional
 // lewat props supaya pas di cell kecil (Tampilan Penuh) maupun cell lebih
 // besar (Matriks) -- pakai inline style (bukan kelas Tailwind) utk posisi
-// supaya tidak ada konflik kelas saat di-reuse di tempat berbeda.
-const WarningBadge = ({ size = 14, fontSize = 9, top = -6, right = -6 }) => (
+// supaya tidak ada konflik kelas saat di-reuse di tempat berbeda. Posisi
+// default ada di DALAM batas sel (bukan offset negatif yang bisa membuatnya
+// nongol keluar/numpuk sel sebelah); set center=true utk menaruhnya di
+// tengah-atas sel (dipakai di header tanggal).
+const WarningBadge = ({ size = 14, fontSize = 9, top = 2, right = 2, center = false }) => (
   <span
     className="absolute z-10 flex items-center justify-center rounded-full bg-white border border-rose-200 shadow-sm pointer-events-none"
-    style={{ width: size, height: size, top, right }}
+    style={
+      center
+        ? { width: size, height: size, top, left: '50%', transform: 'translateX(-50%)' }
+        : { width: size, height: size, top, right }
+    }
   >
     <span className="font-black text-rose-600 leading-none" style={{ fontSize }}>
       !
@@ -2798,7 +2805,7 @@ function DashboardApp() {
                         undefined
                       }
                     >
-                      {dayIssues.length > 0 && <WarningBadge size={11} fontSize={8} top={-3} right={-3} />}
+                      {dayIssues.length > 0 && <WarningBadge size={9} fontSize={6} top={1} center />}
                       <div className="text-[10px] font-bold">{d.day}</div>
                       <div className="text-[7px] font-medium opacity-80">{d.dayShort}</div>
                     </th>
@@ -2833,7 +2840,7 @@ function DashboardApp() {
                           : ''
                       } ${conflictIssue ? 'ring-1 ring-inset ring-amber-500' : ''}`}
                     >
-                      {conflictIssue && <WarningBadge size={10} fontSize={7} top={-3} right={-3} />}
+                      {conflictIssue && <WarningBadge size={10} fontSize={7} top={1} right={1} />}
                       {d.entries.length > 0 ? (
                         <div className="flex flex-col gap-0.5">
                           {d.entries.map((e, i) => (
@@ -3340,7 +3347,7 @@ function DashboardApp() {
                                 issueText ? ` • ${issueText}` : ''
                               }`}
                             >
-                              {dayIssues.length > 0 && <WarningBadge size={15} fontSize={10} />}
+                              {dayIssues.length > 0 && <WarningBadge size={14} fontSize={10} top={2} center />}
                               <div className="text-[10px] font-normal opacity-80">
                                 {d.dayShort}
                               </div>
@@ -3487,7 +3494,7 @@ function DashboardApp() {
                                         : ''
                                     } ${conflictIssue ? 'ring-2 ring-inset ring-amber-500' : ''}`}
                                   >
-                                    {conflictIssue && <WarningBadge size={13} fontSize={9} top={-4} right={-4} />}
+                                    {conflictIssue && <WarningBadge size={13} fontSize={9} top={2} right={2} />}
                                     {entries.length > 0 ? (
                                       <div
                                         className={`font-bold text-[10px] leading-tight tracking-tight ${
