@@ -3512,10 +3512,9 @@ function DashboardApp() {
                                         : ''
                                     } ${conflictIssue ? 'ring-2 ring-inset ring-amber-500' : ''}`}
                                   >
-                                    {conflictIssue && <WarningBadge size={13} fontSize={9} top={2} right={2} />}
                                     {entries.length > 0 ? (
                                       <div
-                                        className={`font-bold text-[10px] leading-tight tracking-tight ${
+                                        className={`font-bold text-[10px] leading-tight tracking-tight flex items-center justify-center gap-1 ${
                                           isDefaultOnly ? 'opacity-80' : ''
                                         }`}
                                       >
@@ -3525,6 +3524,7 @@ function DashboardApp() {
                                             ({entries.length} task)
                                           </span>
                                         )}
+                                        {conflictIssue && <WarningBadge size={13} fontSize={9} inline />}
                                       </div>
                                     ) : (
                                       <span className="text-slate-300 text-[10px]">·</span>
