@@ -4315,6 +4315,76 @@ function DashboardApp() {
 
         {activeTab === 'analytics' && (
           <div className="space-y-4">
+            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Validasi Jadwal{' '}
+                  {scheduleValidation.total > 0 && (
+                    <span className="ml-1 px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold align-middle">
+                      {scheduleValidation.total}
+                    </span>
+                  )}
+                </h3>
+                <AlertCircle
+                  className={`w-4 h-4 shrink-0 ${
+                    scheduleValidation.total > 0 ? 'text-rose-500' : 'text-slate-300'
+                  }`}
+                />
+              </div>
+              <p className="text-[10px] text-slate-400 -mt-2">
+                Minimum PIC: Duty Chat 2 (hari kerja) · Duty Siang 2 (hari kerja) / 1 (libur) · Duty
+                Pagi 2 (libur). Plus warning dobel-booking untuk anggota yang sedang DS/DC/Libur
+                tapi masih kebagian job lain (OS/RS/RJ/CS/TK/MK).
+              </p>
+              {scheduleValidation.total === 0 ? (
+                <p className="text-xs text-emerald-600 font-medium flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Tidak ada isu — semua minimum PIC &
+                  dobel-booking aman.
+                </p>
+              ) : (
+                <div className="space-y-1 max-h-72 overflow-y-auto pr-1">
+                  {scheduleValidation.combined.map((issue) => {
+                    if (issue.memberName) {
+                      // Isu dobel-booking
+                      const catLabels = [...issue.triggerCats, ...issue.jobCats]
+                        .map((c) => CATEGORIES[c]?.code || c)
+                        .join(' + ');
+                      return (
+                        <div
+                          key={issue.key}
+                          className="flex items-start gap-2 text-[11px] p-1.5 rounded-lg bg-amber-50/60"
+                        >
+                          <span className="text-slate-400 shrink-0 w-14 pt-0.5">Tgl {issue.day}</span>
+                          <div className="min-w-0 flex-1">
+                            <span className="font-semibold text-slate-900">{issue.memberName}</span>{' '}
+                            <span className="text-amber-700">dobel-booking: {catLabels}</span>
+                          </div>
+                        </div>
+                      );
+                    }
+                    // Isu kekurangan PIC
+                    const catMeta = CATEGORIES[issue.category];
+                    return (
+                      <div
+                        key={issue.key}
+                        className="flex items-start gap-2 text-[11px] p-1.5 rounded-lg bg-rose-50/60"
+                      >
+                        <span className="text-slate-400 shrink-0 w-14 pt-0.5">Tgl {issue.day}</span>
+                        <div className="min-w-0 flex-1 text-rose-700">
+                          <span className="font-semibold">{catMeta?.label || issue.category}</span>{' '}
+                          kurang: {issue.actual}/{issue.required} PIC
+                          <span className="text-slate-400">
+                            {' '}
+                            ({issue.dayType === 'libur' ? 'hari libur' : 'hari kerja'})
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:items-stretch">
               <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col min-h-[420px]">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
@@ -4414,84 +4484,6 @@ function DashboardApp() {
               </div>
 
               <div className="space-y-4 flex flex-col">
-                <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Validasi Jadwal{' '}
-                      {scheduleValidation.total > 0 && (
-                        <span className="ml-1 px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold align-middle">
-                          {scheduleValidation.total}
-                        </span>
-                      )}
-                    </h3>
-                    <AlertCircle
-                      className={`w-4 h-4 shrink-0 ${
-                        scheduleValidation.total > 0 ? 'text-rose-500' : 'text-slate-300'
-                      }`}
-                    />
-                  </div>
-                  <p className="text-[10px] text-slate-400 -mt-2">
-                    Minimum PIC: Duty Chat 2 (hari kerja) · Duty Siang 2 (hari kerja) / 1 (libur) ·
-                    Duty Pagi 2 (libur). Plus warning dobel-booking untuk anggota yang sedang
-                    DS/DC/Libur tapi masih kebagian job lain (OS/RS/RJ/CS/TK/MK).
-                  </p>
-                  {scheduleValidation.total === 0 ? (
-                    <p className="text-xs text-emerald-600 font-medium flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Tidak ada isu — semua minimum PIC &
-                      dobel-booking aman.
-                    </p>
-                  ) : (
-                    <div className="space-y-1 max-h-72 overflow-y-auto pr-1">
-                      {scheduleValidation.combined.map((issue) => {
-                        if (issue.memberName) {
-                          // Isu dobel-booking
-                          const catLabels = [...issue.triggerCats, ...issue.jobCats]
-                            .map((c) => CATEGORIES[c]?.code || c)
-                            .join(' + ');
-                          return (
-                            <div
-                              key={issue.key}
-                              className="flex items-start gap-2 text-[11px] p-1.5 rounded-lg bg-amber-50/60"
-                            >
-                              <span className="text-slate-400 shrink-0 w-14 pt-0.5">
-                                Tgl {issue.day}
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <span className="font-semibold text-slate-900">
-                                  {issue.memberName}
-                                </span>{' '}
-                                <span className="text-amber-700">
-                                  dobel-booking: {catLabels}
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        }
-                        // Isu kekurangan PIC
-                        const catMeta = CATEGORIES[issue.category];
-                        return (
-                          <div
-                            key={issue.key}
-                            className="flex items-start gap-2 text-[11px] p-1.5 rounded-lg bg-rose-50/60"
-                          >
-                            <span className="text-slate-400 shrink-0 w-14 pt-0.5">
-                              Tgl {issue.day}
-                            </span>
-                            <div className="min-w-0 flex-1 text-rose-700">
-                              <span className="font-semibold">{catMeta?.label || issue.category}</span>{' '}
-                              kurang: {issue.actual}/{issue.required} PIC
-                              <span className="text-slate-400">
-                                {' '}
-                                ({issue.dayType === 'libur' ? 'hari libur' : 'hari kerja'})
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
                 <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                     <h3 className="text-sm font-bold text-slate-900">
