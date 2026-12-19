@@ -4452,7 +4452,7 @@ function DashboardApp() {
                           <div className="flex items-center gap-1 mt-0.5 flex-wrap">
                             {entry.old_value ? (
                               <span
-                                className="px-1.5 py-0.5 rounded border text-[10px] truncate max-w-[160px]"
+                                className="px-1.5 py-0.5 rounded border text-[10px]"
                                 style={
                                   oldCat
                                     ? {
@@ -4474,7 +4474,7 @@ function DashboardApp() {
                             <span className="text-slate-300">→</span>
                             {entry.new_value ? (
                               <span
-                                className="px-1.5 py-0.5 rounded border text-[10px] truncate max-w-[160px]"
+                                className="px-1.5 py-0.5 rounded border text-[10px]"
                                 style={
                                   newCat
                                     ? {
